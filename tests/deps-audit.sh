@@ -52,6 +52,16 @@ for r in npm.json pnpm.json yarn1.ndjson yarn4.ndjson; do
   audit "$r" 1; expect "$r fails and names the advisory" 1 "GHSA-XVCH-5GV4-984H (critical"
 done
 
+echo "-- 0.13.1: a high advisory without a GHSA id is not dropped --"
+cat > noid.json <<'EOF2'
+{"advisories":{"1":{"id":1,"title":"Remote code execution in left-pad","module_name":"left-pad","severity":"high","url":"https://example.invalid/advisory/1"},"2":{"id":2,"module_name":"x","severity":"moderate","github_advisory_id":"GHSA-aaaa-bbbb-cccc"}}}
+EOF2
+audit noid.json 1; expect "fails next to an identified moderate one" 1 "Remote code execution in left-pad (high, left-pad)"
+cat > title.json <<'EOF2'
+{"advisories":{"1":{"title":"Incomplete fix for GHSA-old1-old1-old1","severity":"high","module_name":"x","github_advisory_id":"GHSA-new2-new2-new2"}}}
+EOF2
+audit title.json 1; expect "the id field wins over an id in the title" 1 "GHSA-NEW2-NEW2-NEW2 (high"
+
 echo "-- the same advisory seen as moderate and as high: the high one counts --"
 audit twice.json 1; expect "blocking severity wins" 1 "GHSA-DDDD-EEEE-FFFF (high"
 
@@ -74,6 +84,8 @@ audit clean.json 0; expect "stale entry listed, audit passes" 0 "GHSA-ZZZZ-ZZZZ-
 echo "-- a broken allowlist entry fails loudly --"
 allow '[{"id":"GHSA-xvch-5gv4-984h","expires":"2999-01-01"}]'
 audit clean.json 0; expect "entry without a reason fails" 1 'needs "id" (GHSA-...), "reason" and "expires"'
+allow '[{"id":"GHSA-xvch-5gv4-984h","reason":"x","expires":"2999-13-45"}]'
+audit clean.json 0; expect "a date that doesn't exist fails" 1 'needs "id" (GHSA-...), "reason" and "expires"'
 allow '{}'
 audit clean.json 0; expect "allowlist that is not an array fails" 1 "must be a JSON array"
 allow 'not json'
