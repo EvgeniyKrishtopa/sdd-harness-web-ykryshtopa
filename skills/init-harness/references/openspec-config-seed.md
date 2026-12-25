@@ -1,4 +1,4 @@
-# Step 2f — seeding `openspec/config.yaml` with this project's context and rules
+# Step 2e — seeding `openspec/config.yaml` with this project's context and rules
 
 ## Why this file matters
 

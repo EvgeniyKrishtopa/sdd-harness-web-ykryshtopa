@@ -16,7 +16,7 @@ exists to prevent.
 | Path | Written by | Merge rule |
 | --- | --- | --- |
 | `openspec/` workspace | Step 2b | created by `openspec init`; never re-initialized over existing work |
-| `openspec/config.yaml` | Step 2f | add missing `context`/`rules` keys **and any individual rule missing from a `rules.*` key that already exists** — a repo configured by an earlier version has `rules.proposal`, so "the key is there" is not "the rules are there" (0.5.0's Given/When/Then acceptance-criterion rule reaches configured repos only this way); never touch `schema`, never replace existing content without asking |
+| `openspec/config.yaml` | Step 2e | add missing `context`/`rules` keys **and any individual rule missing from a `rules.*` key that already exists** — a repo configured by an earlier version has `rules.proposal`, so "the key is there" is not "the rules are there" (0.5.0's Given/When/Then acceptance-criterion rule reaches configured repos only this way); never touch `schema`, never replace existing content without asking |
 | `.husky/pre-commit`, `.husky/pre-push` | Step 3 | append missing checks, never clobber. `.husky/pre-push` (0.11.0, 0.12.0): see "The 0.11.0 pre-push" and "The 0.12.0 log-only check" below |
 | `scripts/deps-audit.mjs`, `scripts/audit-allowlist.json` (`references/deps-audit.md`) | Step 3, on a "yes" only (0.12.0) | copied only when `depsAudit` is `"script"`; an existing script or allowlist is never overwritten — the allowlist's entries are the project's decisions. See "The 0.12.0 audit script" below |
 | `.gitignore` (`.claude/.last-pre-push.json`) | Step 3 | append the line if missing, only when `.husky/pre-push` writes the note (0.11.0) |
@@ -153,12 +153,14 @@ actually missing. Concretely:
   `.claude/harness.json` already — read them from there. Only detect, or
   ask, what the manifest doesn't have (a key added by a newer version, or
   one a user removed).
-- **Leave the global OpenSpec config alone.** Step 2c changes a setting that
-  is global to the user's machine and affects their other projects. In
-  upgrade mode, run `npx openspec config list` and check the workflow list
-  (Step 2c's own check): if `new`, `continue`, and `verify` are all present,
-  there is nothing to do — do not re-prompt, and do not re-write the file.
-  Only if one is genuinely missing does Step 2c's normal conversation apply.
+- **Move OpenSpec to 2.x** (0.13.0). If `npx openspec --version` is below
+  2.4, raise the devDependency to `^2.4.2` (Node >= 22.20.0), run Step 2c,
+  then `npx openspec update --dry-run` and show what it will remove — the
+  `/opsx:*` commands and deselected skills. After the user agrees, run
+  `npx openspec update`; if asked where skills live, keep them in the
+  project. Rewrite the manifest's `openspec` key (Step 2d).
+- **Leave the global OpenSpec config alone** when it already lists `propose`
+  and `explore` only — do not re-prompt.
 - **Walk the inventory above** and apply each row's merge rule: create what
   is absent, append what is missing from what exists, and never overwrite a
   file the user may have edited without showing them the diff first. This is
@@ -169,8 +171,8 @@ actually missing. Concretely:
   upgrade should surface.
 - **Then write `harnessVersion`** (Step 8b writes it, not Step 8), and only
   then, gated on exactly what Step 8b itself gates on: the three toolchain
-  checks passing, plus Step 2c's workflow check earlier in the run. If either
-  of those stopped the whole run, leave `harnessVersion` at its old value —
+  checks passing, and on the run not having
+  stopped earlier. If it did stop, leave `harnessVersion` at its old value —
   a version number claiming an upgrade that didn't finish is worse than no
   version number, since the next run would skip via branch 2 above instead
   of re-attempting it. A user **declining a single file's template diff**

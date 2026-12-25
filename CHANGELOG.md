@@ -9,6 +9,25 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.13.0
+
+The plugin now works with OpenSpec 2.x. OpenSpec is installed without a
+pinned version, so a new project was already getting 2.x.
+
+- OpenSpec `^2.4.2` and Node >= 22.20.0 are required.
+- Skills are installed in the project (`--scope project`), not in the home
+  folder.
+- Only the `propose` and `explore` workflows are asked for; `new`,
+  `continue` and `verify` are no longer required, and no step stops over the
+  workflow list.
+- Archiving uses the `openspec archive` command.
+
+### Upgrade
+
+Run `/init-harness` in every configured repository. It raises the
+devDependency, shows what `openspec update` will remove, and runs it after
+you agree.
+
 ## 0.12.0
 
 This release carries the fixes a full change cycle on a real project asked

@@ -1,6 +1,6 @@
 # Step 8 — `.claude/harness.json`, the full schema and what each key means
 
-Merge into the file Step 2e already started (it may already contain just the
+Merge into the file Step 2d already started (it may already contain just the
 `openspec` key) — never overwrite that key, only add the rest around it.
 
 ```json
@@ -43,7 +43,7 @@ Merge into the file Step 2e already started (it may already contain just the
   "trivialDiffThreshold": 10,
   "trivialDiffPaths": ["*.md", "*.css", "*.svg", "public/**"],
   "maxFixAttempts": 2,
-  "openspec": { "profile": "custom", "workflows": ["propose", "explore", "new", "continue", "apply", "update", "ff", "sync", "archive", "bulk-archive", "verify", "onboard"] },
+  "openspec": { "profile": "custom", "workflows": ["propose", "explore"] },
   "disabledRules": [],
   "sizeRouting": { "enabled": true },
   "scaffold": { "enabled": true },

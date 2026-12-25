@@ -32,8 +32,7 @@ a change that was never actually accepted (#19).
      reworked) → do **not** wait for a merge that isn't coming — stop and
      ask the human what to do with the change instead (re-open, rework, or
      abandon the archive entirely).
-2. Run `openspec archive <change-name>` (or the vendored
-   `openspec-archive-change` skill if present). If `docs/deferred.md` has a
+2. Run `openspec archive <change-name> --yes`. If `docs/deferred.md` has a
    `## <change-name>` heading, add the "Archived at" line under it now
    (`deferred-log.md`, write 3). Open entries stay open.
 3. Commit the archive move (`chore: archive <change-name>`), including
