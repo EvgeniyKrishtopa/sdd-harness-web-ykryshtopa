@@ -191,7 +191,7 @@ Merge into the file Step 2d already started (it may already contain just the
   bound a `web-qa` fix loop or a `code-review` CONFIRMED fix attempt before
   escalating to a human. A user who wants a stricter or looser bar edits
   this manifest directly.
-- `openspec` — already written by Step 2e; carry it over unchanged.
+- `openspec` — already written by Step 2d; carry it over unchanged.
 - `disabledRules` — an array of rule codes (`"CR-07"`, `"SR-02"`, `"DR-03"`,
   ...) this project has switched off, keyed against the permanent codes
   listed in `agents/code-reviewer.md`, `agents/spec-reviewer.md`, and

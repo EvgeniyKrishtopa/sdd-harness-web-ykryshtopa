@@ -36,7 +36,7 @@ a change that was never actually accepted (#19).
      reworked) → do **not** wait for a merge that isn't coming — stop and
      ask the human what to do with the change instead (re-open, rework, or
      abandon the archive entirely).
-2. Run `openspec archive <change-name> --yes`. The flag is needed (without it
+2. Run `npx --no-install openspec archive <change-name> --yes`. The flag is needed (without it
    the command stops at a prompt no one can answer), but it also archives
    unfinished tasks without asking: step 1's check is what prevents that. If `docs/deferred.md` has a
    `## <change-name>` heading, add the "Archived at" line under it now

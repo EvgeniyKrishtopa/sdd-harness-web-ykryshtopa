@@ -25,7 +25,7 @@ removes the deselected skills.
 Say which workflows are extra or missing and that the setting is global, then
 ask with `AskUserQuestion`:
 
-- **They run it** — `npx openspec config profile` in their own terminal (an
+- **They run it** — `npx --no-install openspec config profile` in their own terminal (an
   interactive multi-select), selecting `propose` and `explore`.
 - **You write it** — only with their explicit go-ahead, set `profile` to
   `"custom"` and `workflows` to `["propose", "explore"]` in that file,
@@ -33,5 +33,5 @@ ask with `AskUserQuestion`:
 - **Leave it as is** — a valid answer. Go on; extra skills only cost
   context. If `propose` is missing, `opsx-propose-review` uses the CLI.
 
-After a change, run `npx openspec update` in the repo root if `openspec/`
+After a change, run `npx --no-install openspec update` in the repo root if `openspec/`
 already exists, then go back to Step 2d.

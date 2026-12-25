@@ -130,22 +130,22 @@ continuing — don't attempt the install against an unsupported runtime.
    manager (`yarn add -D @fission-ai/openspec@^2.4.2` /
    `npm install -D @fission-ai/openspec@^2.4.2` /
    `pnpm add -D @fission-ai/openspec@^2.4.2`).
-3. Verify the install actually worked — run `npx openspec --version` and
+3. Verify the install actually worked — run `npx --no-install openspec --version` and
    confirm it prints a real semver of 2.4 or newer. Don't just check the
    binary exists; the squatter package can resolve a bare `openspec` install
    to a no-op binary with no visible failure.
 4. Do 2c **before** `init`: the workflow list decides which skills `init`
    writes.
-5. Run `npx openspec init --scope project --tools claude` in the repo root if
+5. Run `npx --no-install openspec init --scope project --tools claude` in the repo root if
    `openspec/` doesn't already exist. `--scope project` is required: without
    it the skills go to the user's home folder and are shared by every
    project. Installing skills needs Git and access to GitHub.
-6. If `openspec/` already exists, run `npx openspec doctor` instead to
+6. If `openspec/` already exists, run `npx --no-install openspec doctor` instead to
    confirm it's healthy rather than re-initializing over existing work.
 
 ### 2c — check the workflow list
 
-Run `npx openspec config list` and read the **`workflows` list**. If it is
+Run `npx --no-install openspec config list` and read the **`workflows` list**. If it is
 exactly `propose` and `explore`, go on. Otherwise **read
 `references/openspec-profile.md` now and follow it** — the setting is global
 to the user's machine, so it is never changed without their confirmation.
@@ -268,8 +268,8 @@ What the target repo's own `.claude/settings.json` **does** need is a
 `"permissions"` key — that's a project-level setting, not something a plugin
 can ship on the project's behalf. Merge `references/permissions-template.md`'s
 `allow`/`deny` arrays into the target repo's `.claude/settings.json`,
-substituting all five of its placeholders (`{{PACKAGE_MANAGER}}`,
-`{{BUILD_DIR}}`, `{{SERVE_SCRIPT}}`, `{{LOCKFILE}}`, `{{TEST_RUNNER_CMD}}`;
+substituting all six of its placeholders (`{{PACKAGE_MANAGER}}`,
+`{{BUILD_DIR}}`, `{{SERVE_SCRIPT}}`, `{{LOCKFILE}}`, `{{DEV_SERVER_URL}}`, `{{TEST_RUNNER_CMD}}`;
 values and the drop-the-line cases are in that file's header) — and never
 overwrite an existing `permissions` block: merge and de-duplicate entries
 into it instead. This is the actually-enforced mechanism for hard blocks

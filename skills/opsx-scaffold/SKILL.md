@@ -41,7 +41,7 @@ neighboring step, that step is scoped wrong.
    marker is absent.
 3. Read this change's `design.md` (boundaries, module composition, sequence
    diagrams) and the spec files listed under `contextFiles`
-   (`openspec instructions apply --change "<name>" --json`). Read `tasks.md`
+   (`npx --no-install openspec instructions apply --change "<name>" --json`). Read `tasks.md`
    too — required: the file map below must cover exactly the files the
    tasks are about to touch, and nothing beyond them.
 4. Draw the file map: path, responsibility, export. Take paths from this

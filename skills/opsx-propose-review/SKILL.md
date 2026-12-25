@@ -20,7 +20,7 @@ it ready to implement.
    First check whether `openspec/` exists at all (`test -d openspec/`, 0
    tokens, no command invoked) — if it doesn't, there's nothing to check
    yet; skip straight to step 1, which stops and tells the user to run
-   `init-harness` first. Only once it exists, run `npx openspec list` (or,
+   `init-harness` first. Only once it exists, run `npx --no-install openspec list` (or,
    if unavailable, list `openspec/changes/*/` directories and exclude
    `archive/`) to check for a change already proposed but not yet archived.
    A spec still in review is not in the working tree: an open
@@ -93,7 +93,7 @@ it ready to implement.
    existing modules still doesn't need a scaffold. No separate question to
    the human here; this is computed silently, the same way the route
    questions above are.
-3. Run the vendored `openspec` proposal flow (`npx openspec` CLI, or the
+3. Run the vendored `openspec` proposal flow (`npx --no-install openspec` CLI, or the
    vendored `openspec-propose` skill if this project has one) to
    generate the full artifact set: proposal, `design.md`, specs, `tasks.md`.
    As soon as the change's folder exists, write step 2's route verdict as

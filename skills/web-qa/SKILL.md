@@ -59,7 +59,7 @@ Gate 4.
    the configured port while this change's own sits elsewhere. No such line
    in that window (crash, unfamiliar output) → stop, tear down (below), and
    report the captured stdout/stderr as a Gate 3 failure; never guess a URL.
-5. Poll the real URL for a `2xx`/HTML response before handing off to the
+5. Poll the real URL (`curl -s <url>`) for an HTML response before handing off to the
    reviewer, bounded to ~60s at 1-2s intervals — don't let the QA pass start
    against a server that's still compiling, but also don't let a server that
    never comes up hang the gate forever. If the timeout is hit, tear down
