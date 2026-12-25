@@ -61,7 +61,7 @@ leaves everything else alone. What it does on each version is listed in
 OpenSpec to 2.x and shows what it will remove before removing it.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.13.0"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.13.1"`.
 
 ---
 
@@ -193,7 +193,7 @@ The plugin never writes CI files; at most it prints a job template.
 - **`maxFixAttempts`** — how many tries `debug-loop` gets before asking you
   (default 2).
 - **`trivialDiffThreshold` / `trivialDiffPaths`** — tiny diffs in these paths
-  skip the code review.
+  skip the code review. Scripts and HTML never do.
 - **`makerChecker.enabled`** — a separate agent writes each group's tests
   before the code exists, and the code may not edit them. Off by default.
 - **`scaffold.enabled`**, **`designSystem.enabled`** — the stub-file step and

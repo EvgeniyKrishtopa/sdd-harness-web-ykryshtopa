@@ -192,6 +192,10 @@ actually missing. Concretely:
 - **Where an agent commits** (0.13.1): the template now lists every point in
   its own section. Replace the older sentence ("explicitly overrides the
   general …") with that section, showing the diff first.
+- **The environment check** (0.13.1): a `scripts/qa-preflight.mjs` with
+  `import { loadEnvConfig } from '@next/env'` never ran, that import fails.
+  Show the two new lines from `local-stack-profile.md` section 3 and replace
+  them on the user's yes.
 - **Walk the inventory above** and apply each row's merge rule: create what
   is absent, append what is missing from what exists, and never overwrite a
   file the user may have edited without showing them the diff first. This is

@@ -9,6 +9,67 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.13.1
+
+Fixes from an audit of the whole plugin: hooks, permissions, scripts and
+instructions. No new features.
+
+**Security**
+
+- The git hooks no longer approve anything. They answered "allow" for a
+  clean `git commit`, and Claude Code applies that to the whole command, so
+  `git commit … && <anything>` ran without a question. They now only ask,
+  block or stay silent.
+- The hooks see `git -C <dir> …`, `git -c … …`, shortened flags
+  (`--forc`, `--no-veri`) and a push of every branch (`--all`, `--mirror`).
+- The secret scan finds known token shapes on any added line, also next to
+  `process.env`, and no longer trips on removed lines.
+- The permission list drops `pkill -f`, `npx openspec` (it could download a
+  package of another author) and `curl` with an open end; it denies editing
+  `.env` files and reading private keys, `~/.ssh` and `~/.aws`.
+- Text copied into a command goes in single quotes, so a backtick in a task
+  name or a finding doesn't run.
+- Every agent treats text in diffs, specs and pages as material, never as
+  instructions.
+
+**Checks that could be skipped or passed by mistake**
+
+- A script or HTML file under `public/` is always reviewed.
+- The deep review also runs on middleware, `next.config`, API routes, route
+  handlers, server actions and files moved out of a guarded folder.
+- The dependency audit blocks on a high advisory that has no GHSA id.
+- "Spec merged" is no longer reported with no branch checked out or a parent
+  that isn't on `origin`.
+- A moved page runs the scenarios of its old address.
+- The scaffold is committed before its review; the review used to read an
+  empty diff.
+- The browser tester says "not verified" for states it can't reach, such as
+  offline.
+- The dead-code report finds unused `[slug]` routes, and its second run no
+  longer downgrades every finding.
+
+**Steps that got stuck**
+
+- The environment check runs on Next.js (its import failed) and on Vite.
+- OpenSpec is called as `npx --no-install openspec`; the bare command needed
+  a global install.
+- During an upgrade the human runs the install the deny list forbids.
+- Recovering a diverged parent branch is a command the human types; the old
+  instruction couldn't be followed.
+- `npx playwright install` no longer asks for admin rights on Linux.
+
+New test: `tests/apply-snippets.sh`.
+
+### Upgrade
+
+`/plugin update` brings the hooks, skills and agents. Then run
+`/init-harness` in every configured repository. Without it `git merge`, and
+any `git commit` other than `git commit -m …`, start asking for
+confirmation: the hooks used to approve them, now the project's permission
+list does. It also offers the fixed audit script, the fixed environment
+check and the list of points where an agent may commit, each with a diff
+first.
+
 ## 0.13.0
 
 The plugin now works with OpenSpec 2.x. OpenSpec is installed without a
