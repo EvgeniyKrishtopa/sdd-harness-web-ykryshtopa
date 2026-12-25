@@ -82,7 +82,9 @@ function pick() {
 
   let changed;
   try {
-    changed = execFileSync('git', ['diff', '--name-only', `${args.base}..HEAD`], { cwd: projectDir, encoding: 'utf8' })
+    // --no-renames: a moved page is listed under its old address too, which is
+    // the one its scenarios still open.
+    changed = execFileSync('git', ['-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', `${args.base}..HEAD`], { cwd: projectDir, encoding: 'utf8' })
       .split('\n').filter(Boolean);
   } catch {
     return all('import map failed');

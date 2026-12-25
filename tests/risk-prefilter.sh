@@ -138,6 +138,36 @@ export function GET() { return new Response(execSync("ls").toString()); }'
 expect "API route in a test folder" "risk=content" "src/app/api/test/route.ts"
 
 echo
+echo "-- server entry points fire (0.13.1) --"
+
+new_repo middleware
+add_file src/middleware.ts 'export function middleware() { return undefined; }'
+expect "middleware" "risk=path" "src/middleware.ts"
+
+new_repo next-config
+add_file next.config.mjs 'export default { images: { remotePatterns: [] } };'
+expect "next.config" "risk=path" "next.config.mjs"
+
+new_repo pages-api
+add_file pages/api/items.ts 'export default function handler(req, res) { res.json([]); }'
+expect "Pages Router endpoint" "risk=path" "pages/api/items.ts"
+
+new_repo route-handler
+add_file 'app/items/[slug]/route.ts' 'export async function POST(request: Request) { return Response.json(await request.json()); }'
+expect "route handler in a dynamic segment" "risk=content" "app/items/[slug]/route.ts"
+
+new_repo server-action
+add_file src/items/actions.ts "'use server'
+export async function removeItem(id: string) { await db.item.delete({ where: { id } }); }"
+expect "server action" "risk=content" "src/items/actions.ts"
+
+new_repo moved-guard
+add_file src/auth/guard.ts 'export const guard = (user: unknown) => Boolean(user);'
+git -C "$repo" tag -f base >/dev/null
+mkdir -p "$repo/src/lib" && git -C "$repo" mv src/auth/guard.ts src/lib/check.ts && git -C "$repo" commit -qm move
+expect "a file moved out of auth/" "risk=path" "src/auth/guard.ts"
+
+echo
 echo "-- does not fire --"
 
 new_repo docs
@@ -177,6 +207,11 @@ add_file src/components/Button.tsx 'export function Button({ label }: { label: s
   return <button type="button">{label}</button>;
 }'
 expect "ordinary component diff" "risk=none"
+
+new_repo client-options
+add_file src/lib/chart.ts 'export const options = { animate: false };
+export function getItems() { return []; }'
+expect "exports that only look like HTTP methods" "risk=none"
 
 echo
 echo "-- fails open --"
