@@ -96,10 +96,11 @@ number; it is who does what inside the Static layer.
 **The interface plan is written before implementation, the same way tests
 are.** When `designSystem.enabled` is on, a change touching the interface
 gets its `ui-plan.md` from the `ui-plan` skill before `opsx-scaffold` or
-`opsx-apply-git` write any component code. Like the test-plan ordering
-above, this is not a gate and has no number; a change with no user-facing
-surface, or a repo that hasn't opted in, reports one line and moves on
-without blocking the flow.
+`opsx-apply-git` write any component code, and `docs/design-system.md` is
+written first if it is missing or stale. This is mandatory: without the plan
+no spec PR opens and no component code is written. Like the test-plan
+ordering above, it has no gate number; a change with no user-facing surface,
+or a repo that hasn't opted in, reports one line and moves on.
 
 **No refactor before green.** Don't clean up, simplify, or restructure code
 in a change until all three layers pass for that change as a whole — a

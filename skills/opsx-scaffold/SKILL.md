@@ -56,7 +56,9 @@ neighboring step, that step is scoped wrong.
    scope from step 3 still governs: a ui-plan.md component marked new that
    `tasks.md` doesn't also cover gets no file here, and a `tasks.md` file
    with no matching ui-plan.md row is drawn as before. Missing `ui-plan.md`
-   → draw the map as before, with no ui-plan.md input.
+   → "Fallback" in `skills/opsx-apply-git/references/ui-plan-read.md`: with
+   `designSystem.enabled` and a change that touches the interface it is
+   written first, otherwise draw the map without it.
 5. Show the map to the human and ask exactly **one** `AskUserQuestion`:
    approve it, or fix it. A fix is discussed in conversation, and the map is
    shown again after each change. Ask nothing about the architecture here —

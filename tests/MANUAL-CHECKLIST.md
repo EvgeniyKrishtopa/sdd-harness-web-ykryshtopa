@@ -299,6 +299,22 @@ a real project with a local stack:
    `opsx-apply-git` must see that group and code it while the PR is open, but
    not archive.
 
+## Design system step
+
+With `designSystem.enabled: true` in the toy project:
+
+1. No `docs/design-system.md`, a change that adds a screen:
+   `opsx-propose-review` must run `design-system`, then write `ui-plan.md`,
+   and the spec PR must hold both files.
+2. The same change, the `design-system` questions refused: it must stop with
+   no spec PR.
+3. A second change with the document in place: it must only read it.
+4. A change with no interface: one line, no `ui-plan.md`, the PR opens.
+5. Delete `ui-plan.md` before `opsx-apply-git`: it must be written before any
+   component code and stay out of the code PR.
+
+With `enabled: false`, step 1's change must go through without either file.
+
 ## 4. Gate 2 — spec-review
 
 1. Run it on the full artifact set (proposal, design, specs, tasks) for the
