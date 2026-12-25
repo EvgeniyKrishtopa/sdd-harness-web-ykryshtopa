@@ -188,7 +188,9 @@ actually missing. Concretely:
 - **Leave the global OpenSpec config alone** when it already lists `propose`
   and `explore` only — do not re-prompt.
 - **Spec and code in separate PRs** (0.13.0): add the template's section
-  of that name to `.claude/docs/git-conventions.md` if it is missing.
+  of that name to `.claude/docs/git-conventions.md` if it is missing. The
+  section says "Code is written only after it merges" (before 0.13.2) →
+  replace it with the template's, showing the diff first.
 - **Where an agent commits** (0.13.1): the template now lists every point in
   its own section. Replace the older sentence ("explicitly overrides the
   general …") with that section, showing the diff first.
@@ -196,6 +198,9 @@ actually missing. Concretely:
   `import { loadEnvConfig } from '@next/env'` never ran, that import fails.
   Show the two new lines from `local-stack-profile.md` section 3 and replace
   them on the user's yes.
+- **Branches without a question** (0.13.2): add the template's paragraph
+  that starts "The agent creates these branches" to the "Branch naming"
+  section of `.claude/docs/git-conventions.md` if it is missing.
 - **Walk the inventory above** and apply each row's merge rule: create what
   is absent, append what is missing from what exists, and never overwrite a
   file the user may have edited without showing them the diff first. This is
