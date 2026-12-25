@@ -7,8 +7,8 @@ can show, never on a guess.
 
 ## A leftover group branch (§1 step 1)
 
-A batch, group or archive branch this skill cut earlier. Check its PR
-before asking anything. Read `forge` from `.claude/harness.json`; if the
+A batch, group or archive branch this skill cut earlier, or a
+`chore/spec-*` branch. Check its PR before asking anything. Read `forge` from `.claude/harness.json`; if the
 file is missing, stop the way §1 step 2 says.
 
 `forge` is `"github"` or absent → `gh pr view --json state,baseRefName`
@@ -18,7 +18,10 @@ on the branch:
   in one line: `Branch <group> is merged into <baseRefName>; switched to
   <baseRefName>.` Then go on. An archive branch means the change is already
   archived: report that and stop. A change with no pending tasks left goes
-  to §5 with this PR as the run's PR.
+  to §5 with this PR as the run's PR — unless it was a `chore/spec-*` PR,
+  which is no run: go on to §2.
+- `OPEN` on a `chore/spec-*` branch → the spec is waiting for its merge.
+  Name the PR and stop.
 - Any other state, no PR for the branch, or `forge` `"other"` → stop and
   ask which branch is the real parent.
 
@@ -87,3 +90,25 @@ The check sees a parent merged with a merge commit or fast-forward. A parent
 squash- or rebase-merged into main has new commit hashes there, so git
 cannot tell it is merged and the check stays silent: the run goes on from
 the parent, as before 0.12.0.
+
+## The spec is on the parent (§2 step 1)
+
+Code starts only after the change's spec PR has merged. On the parent, synced:
+
+```bash
+node "<this file's folder>/../scripts/spec-merged.mjs" "<change>"
+```
+
+Build the path from the folder you read this file from. Non-zero → stop and
+show its line. No spec PR open for the change yet → open one:
+`../../opsx-propose-review/references/spec-pr.md`. Do not cut a code branch.
+
+Zero → make sure no revision is waiting. `forge` `"github"` or missing →
+
+```bash
+gh pr list --state open --limit 200 --json headRefName,url \
+  --jq '.[] | select(.headRefName | test("^chore/spec-<change>(--[0-9]+)?$")) | .url'
+```
+
+Any line → name the PR and stop: neither code nor archive until it merges.
+`forge` `"other"` → ask the user whether a spec PR is open.

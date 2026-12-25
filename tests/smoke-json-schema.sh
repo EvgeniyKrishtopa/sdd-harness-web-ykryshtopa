@@ -594,6 +594,24 @@ else
   ok "no reference file relies on \${CLAUDE_PLUGIN_ROOT}"
 fi
 
+# Review agents run at high effort, whatever the session is set to (0.13.0).
+for a in architecture-reviewer code-reviewer deep-reviewer devils-advocate harness-reviewer spec-reviewer; do
+  if awk 'NR>1&&/^---$/{exit} NR>1' "agents/$a.md" | grep -qx 'effort: high'; then
+    ok "agents/$a.md runs at high effort"
+  else
+    bad "agents/$a.md lacks \"effort: high\" in its frontmatter"
+  fi
+done
+
+# So do the skills that write or check architecture.
+for s in opsx-propose-review opsx-update-review architecture-review; do
+  if awk 'NR>1&&/^---$/{exit} NR>1' "skills/$s/SKILL.md" | grep -qx 'effort: high'; then
+    ok "skills/$s/SKILL.md runs at high effort"
+  else
+    bad "skills/$s/SKILL.md lacks \"effort: high\" in its frontmatter"
+  fi
+done
+
 # No model version is written into the plugin's instructions: models.* holds
 # short names that follow the newest model of a family, full names convert
 # by the claude-<family>- rule, and a pin lives in the project's

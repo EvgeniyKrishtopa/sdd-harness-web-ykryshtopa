@@ -20,13 +20,25 @@ pinned version, so a new project was already getting 2.x.
 - Only the `propose` and `explore` workflows are asked for; `new`,
   `continue` and `verify` are no longer required, and no step stops over the
   workflow list.
+- Spec and code go in separate PRs, spec first. Scaffold and implementation
+  stop until the spec PR has merged.
+- Changing something already built: `opsx-update-review` adds a new task
+  group and opens a spec PR; the reworked code follows in its own PR.
 - Archiving uses the `openspec archive` command.
+- The six review agents run at `effort: high` whatever the session's effort
+  level is.
+- Writing the architecture runs at `effort: high` too:
+  `opsx-propose-review`, `opsx-update-review` and `architecture-review`. A
+  skill's level lasts until your next message. A session at `xhigh` or `max`
+  runs these at `high` too; `CLAUDE_CODE_EFFORT_LEVEL` overrides both.
 
 ### Upgrade
 
 Run `/init-harness` in every configured repository. It raises the
 devDependency, shows what `openspec update` will remove, and runs it after
-you agree.
+you agree. It also adds the spec PR rule to `.claude/docs/git-conventions.md`.
+A change whose spec was never committed gets its spec PR on the next
+`opsx-apply-git`.
 
 ## 0.12.0
 

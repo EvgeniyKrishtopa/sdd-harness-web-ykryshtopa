@@ -39,7 +39,7 @@ read `references/ci-probes.md` before any task that must push failing code.
 
 ## 2. Standard OpenSpec selection and context
 
-1. Select the change (explicit name, inferred, or ask via `AskUserQuestion`).
+1. Sync the parent (§3), select the change (explicit name, inferred, or ask via `AskUserQuestion`), then run the spec check in `references/parent-branch.md`.
 2. `openspec status --change "<name>" --json` for schema and progress.
 3. `openspec instructions apply --change "<name>" --json` for context files
    and the task list.
@@ -51,7 +51,7 @@ read `references/ci-probes.md` before any task that must push failing code.
    - `tasks.md` itself — always; §3 depends on it to determine groups, read
      the isolated/judgement-heavy marks, and read any `blocked` task marks.
    - `proposal.md` / `design.md` — only on this change's very first run (no
-     group anywhere in `tasks.md` is committed yet), or later if a group's own ambiguity genuinely requires re-checking the original intent — not by default on every subsequent run of an already-in-progress change.
+     group anywhere in `tasks.md` is committed yet), or on a `Rework:` group, or later if a group's own ambiguity genuinely requires re-checking the original intent — not by default on every subsequent run of an already-in-progress change.
    - The spec file(s) under `contextFiles` that cover the group(s) this run
      is about to implement (§3 determines which) — not the full spec set for
      a change that spans capabilities this run isn't touching.
@@ -435,7 +435,7 @@ numbered as below; other skills cite these numbers, so they stay listed here:
    off its now-current tip. `OPEN` (or the human says not yet) → stop and
    report; archiving waits on the human's merge. `CLOSED` and not merged (or
    the human says it was rejected) → stop and ask, the merge isn't coming.
-2. Run `openspec archive <change-name>`, then `deferred-log.md`'s write 3.
+2. Run `openspec archive <change-name> --yes` (only after step 1's checks: no unticked task, no open spec PR), then `deferred-log.md`'s write 3.
 3. **Commit the archive move** (`chore: archive <change-name>`) — the second,
    narrower override of "never commit without being asked", same
    justification as §3's per-group commit override.

@@ -135,7 +135,7 @@ now, so there is nothing to conflict on.
 the change's parent branch — `architecture-review`, `spec-review` (its
 verdict line and its readiness lines), `spec-clarify`, and the scaffold
 review in `opsx-scaffold`. Nothing commits the log on the parent, so their
-lines ride along in the next group's log commit. Written to the parent's
+lines ride along in the spec PR (0.13.0) or the next group's log commit. Written to the parent's
 `<branch>.jsonl`, that broke: a re-run between two groups (the plan
 revised through `opsx-update-review`, `spec-review` again) gave two group
 PRs two different versions of the same new file, and the second PR to

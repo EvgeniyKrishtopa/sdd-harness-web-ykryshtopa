@@ -141,11 +141,10 @@ session, off the diagnosis already on hand — no new agent run, matching
 every other call site in this skill's own `## Call sites` section below,
 none of which spawns a subagent either. The edited artifact gets its next
 real gate pass on this change's own ordinary cycle, not as a side effect of
-the fix. Commit the edit on its own, never folded into the code fix's
-commit — a spec change and a code change are different units of review even
-when one caused the other. Append it right after whichever commit carries
-the fix lands (for the `web-qa` call site, that means after the group's own
-commit, once the fix has actually folded into it and Gate 3 clears).
+the fix. The edit never goes into the code PR — a spec change and a code
+change are different units of review even when one caused the other. It gets
+its own spec PR: follow "A requirement changed while code was being written"
+in `${CLAUDE_PLUGIN_ROOT}/skills/opsx-propose-review/references/spec-pr.md`.
 
 Report which of the three cases applies (or that it was skipped, and why)
 in one line, alongside the success report — and write that same line into the

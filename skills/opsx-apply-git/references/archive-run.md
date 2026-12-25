@@ -19,9 +19,13 @@ a change that was never actually accepted (#19).
    <branch-or-number> --json state --jq .state`. Either source resolves to
    the same three outcomes, not two:
    - **`MERGED`** (or the human confirms it) → sync the parent (see the syncing procedure in §3 — the
-     same squash/rebase-merge case can apply here too) and cut the archive
-     branch off the now-current parent tip, which contains this run's work:
-     `git checkout -b chore/archive-<change-name>`.
+     same squash/rebase-merge case can apply here too). Then two checks,
+     before any archive branch exists: a `- [ ]` line left in the synced
+     `tasks.md`, such as a `Rework:` group from a spec revision → do not
+     archive, go back to §2 (a task the human called obsolete → ask); the
+     open-spec-PR check in `parent-branch.md` names a PR → stop. Both clear →
+     cut the archive branch off the now-current parent tip, which contains
+     this run's work: `git checkout -b chore/archive-<change-name>`.
    - **`OPEN`** (or the human says not yet) → stop here and report — the
      change is fully implemented and its PR is open, but archiving waits on
      that merge. To resume once a human has merged it, re-invoke
@@ -32,7 +36,9 @@ a change that was never actually accepted (#19).
      reworked) → do **not** wait for a merge that isn't coming — stop and
      ask the human what to do with the change instead (re-open, rework, or
      abandon the archive entirely).
-2. Run `openspec archive <change-name> --yes`. If `docs/deferred.md` has a
+2. Run `openspec archive <change-name> --yes`. The flag is needed (without it
+   the command stops at a prompt no one can answer), but it also archives
+   unfinished tasks without asking: step 1's check is what prevents that. If `docs/deferred.md` has a
    `## <change-name>` heading, add the "Archived at" line under it now
    (`deferred-log.md`, write 3). Open entries stay open.
 3. Commit the archive move (`chore: archive <change-name>`), including
