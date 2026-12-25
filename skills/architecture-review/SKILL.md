@@ -118,8 +118,8 @@ it always runs at change scope), and its stated `reviewConfidence`.
 `skipReason` is always empty here — this gate never logs `verdict:
 "skipped"` itself. `tokensTotal` is the `subagent_tokens` figure from the
 `<usage>` block the environment appends after the `architecture-reviewer`
-delegation returns (see `harness-audit/v0.4.0-implemented/03-log-fields.txt`
-point 5) — never estimate this from `durationMs` or any other proxy.
+delegation returns —
+never estimate this from `durationMs` or any other proxy.
 Write the line only once `<usage>` has arrived — a background delegation
 reports first. If it never arrives, `tokensTotal` is `null` and
 `tokensNote` says why; never `0`, which `harness-stats` reads as a free run.

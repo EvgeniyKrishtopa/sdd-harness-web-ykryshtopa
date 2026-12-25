@@ -15,13 +15,14 @@ this check exists to save.
 
 ```bash
 range="<parent>..HEAD"   # the same range Action step 1 resolves
-path_re='auth|login|logout|session|passwo?rd|token|permission|role|polic|payment|billing|checkout|invoice|migrat|schema|\.env|secret|credential|upload|\.github/(workflows|actions)/|\.gitlab-ci\.ya?ml$|\.circleci/|(^|/)dockerfile[^/]*$|(^|/)vercel\.json$|(^|/)netlify\.toml$'
-content_re='localStorage|sessionStorage|document\.cookie|dangerouslySetInnerHTML|innerHTML|eval\(|new Function\(|child_process|execSync|jwt|bcrypt|argon2|createHmac|randomBytes|cors\(|csrf|multipart|\.raw\(|SELECT .* FROM|INSERT INTO|DELETE FROM|permissions:|secrets\.|pull_request_target|workflow_run|GITHUB_TOKEN|id-token: *write'
+path_re='auth|login|logout|session|passwo?rd|token|permission|role|polic|payment|billing|checkout|invoice|migrat|schema|\.env|secret|credential|upload|\.github/(workflows|actions)/|\.gitlab-ci\.ya?ml$|\.circleci/|(^|/)dockerfile[^/]*$|(^|/)vercel\.json$|(^|/)netlify\.toml$|(^|/)(middleware|proxy)\.[cm]?[jt]s$|(^|/)next\.config\.[cm]?[jt]s$|(^|/)pages/api/'
+content_re='localStorage|sessionStorage|document\.cookie|dangerouslySetInnerHTML|innerHTML|eval\(|new Function\(|child_process|execSync|jwt|bcrypt|argon2|createHmac|randomBytes|cors\(|csrf|multipart|\.raw\(|SELECT .* FROM|INSERT INTO|DELETE FROM|permissions:|secrets\.|pull_request_target|workflow_run|GITHUB_TOKEN|id-token: *write|spawn\(|["'"'"']use server["'"'"']|export +(async +)?(function|const) +(GET|POST|PUT|PATCH|DELETE)\b'
 
 # Documents and tests execute nothing in production: no signal from them.
 skip_re='^(docs|openspec)/|\.(md|markdown)$|^(src/)?(tests?|e2e)/|(^|/)(__tests__|__mocks__)/|\.(test|spec)\.[cm]?[jt]sx?$'
 
-paths=$(git diff --name-only "$range")
+# --no-renames: a moved file is listed under its old path too.
+paths=$(git -c core.quotePath=false diff --name-only --no-renames "$range")
 if [ -z "$paths" ]; then
   echo "prefilter unavailable: git diff --name-only $range listed no files"
 else
@@ -31,7 +32,7 @@ else
   if [ -z "$hits" ]; then
     signal="content"
     hits=$(printf '%s\n' "$paths" | grep . | while IFS= read -r f; do
-      git diff "$range" -- "$f" | grep '^+' | grep -v '^+++' \
+      git diff --no-color --no-ext-diff --no-renames "$range" -- "$f" | grep '^+' | grep -v '^+++' \
         | grep -qiE "$content_re" && printf '%s\n' "$f"
     done)
   fi
@@ -93,6 +94,19 @@ or a word that appears almost only in such files:
 
 Not added: `on: push`, `uses:`, `runs-on:`. They appear in every workflow
 and add nothing the path signal does not already catch.
+
+## Server entry points (added 0.13.1)
+
+Code anyone on the network can call. Before 0.13.1 a new route handler or
+server action with no word like `auth` in it logged "no risk signals".
+
+| Signal | Why |
+|---|---|
+| `middleware.*`, `proxy.*` | Runs before every matched request; often the only access check. |
+| `next.config.*` | Security headers, redirects, rewrites, allowed image hosts. |
+| `pages/api/`, `export function GET/POST/PUT/PATCH/DELETE` | A public endpoint. |
+| `"use server"` | A server action: callable by anyone, even with no button for it. |
+| `spawn(` | Starts a process, like `child_process` and `execSync` above. |
 
 ## Reading the three outcomes
 

@@ -18,8 +18,7 @@ a change that was never actually accepted (#19).
    (`"github"`, or absent — a manifest written before 0.6.0) → `gh pr view
    <branch-or-number> --json state --jq .state`. Either source resolves to
    the same three outcomes, not two:
-   - **`MERGED`** (or the human confirms it) → sync the parent (see the syncing procedure in §3 — the
-     same squash/rebase-merge case can apply here too). Then two checks,
+   - **`MERGED`** (or the human confirms it) → sync the parent (§3, "Syncing the parent"). Then two checks,
      before any archive branch exists: a `- [ ]` line left in the synced
      `tasks.md`, such as a `Rework:` group from a spec revision → do not
      archive, go back to §2 (a task the human called obsolete → ask); the
@@ -36,7 +35,7 @@ a change that was never actually accepted (#19).
      reworked) → do **not** wait for a merge that isn't coming — stop and
      ask the human what to do with the change instead (re-open, rework, or
      abandon the archive entirely).
-2. Run `openspec archive <change-name> --yes`. The flag is needed (without it
+2. Run `npx --no-install openspec archive <change-name> --yes`. The flag is needed (without it
    the command stops at a prompt no one can answer), but it also archives
    unfinished tasks without asking: step 1's check is what prevents that. If `docs/deferred.md` has a
    `## <change-name>` heading, add the "Archived at" line under it now

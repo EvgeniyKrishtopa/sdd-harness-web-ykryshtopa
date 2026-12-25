@@ -194,6 +194,10 @@ test('cart, edited', { tag: ['@old-change'] }, async () => {});"; commit scenari
   put app/profile/page.tsx 'import s from "@/styles/card.module.css"; export default function P() { return null; }'; commit deleted
   expect "a deleted component, its page changed with it" affected "" "current legacy profile"
 
+  new_next_repo moved-page
+  git -C "$repo" mv app/profile app/account; commit moved
+  expect "a moved page runs the scenarios of its old address (0.13.1)" affected "" "current legacy profile"
+
   new_next_repo empty-pages
   put tests/web-qa-scenarios/about.spec.ts "// pages:
 test('about', { tag: ['@old-change'] }, async () => {});"; commit empty-pages; rebase_here

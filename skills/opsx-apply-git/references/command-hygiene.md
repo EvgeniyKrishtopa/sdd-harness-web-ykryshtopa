@@ -41,6 +41,20 @@ Bash is for commands that aren't file edits: the project's checks, git,
 `gh`, and the `jq` append to the harness log this skill
 documents.
 
+## Text goes in single quotes
+
+A commit subject, a task's wording, a finding, a reason, a file name: any
+text you copy into a command goes in single quotes, with each `'` inside
+written as `'\''`. In double quotes the shell runs whatever stands between
+backticks or inside `$( )`. A task named "drop `rm` from the script" would
+run `rm`, and a diff or a spec written by someone else could run anything.
+
+- `git commit -m 'fix: read `cart.total` once'` — safe;
+- `git commit -m "fix: read `cart.total` once"` — runs `cart.total`.
+
+The same for `jq --arg` and `progress.mjs` values. Double quotes are for
+what the shell has to fill in itself: `"$range"`, `"$(date -u +%Y-%m-%d)"`.
+
 ## Never pipe `git push`
 
 Run `git push` on its own. Not `git push 2>&1 | tail -1`, not

@@ -4,13 +4,21 @@
 # including inside a string literal, a config value, a comment. If it turns
 # up anywhere, static analysis already missed the reference that explains it,
 # and the finding must be downgraded to Group 3, not deleted.
-# See harness-audit/v0.4.0-implemented/05-design-rationale.txt, decision 4.
 #
 # Only node_modules and .git are excluded: node_modules per the plan
 # ("кроме node_modules"), and .git alongside it because it holds history, not
 # the project as it stands today -- grepping packfiles is noise, not signal.
 # Everything else, including built output, stays in scope: a hit there is
 # itself evidence the file is actually consumed.
+#
+# Three more are excluded because they name every file whether it is used or
+# not (0.13.1): this command's own previous dead-code-report.md, TypeScript's
+# *.tsbuildinfo, and coverage/. With them in scope, every finding of the
+# second run "had a reference" and none ever reached Group 1.
+#
+# The search is for the name as fixed text, not a pattern: as a pattern,
+# `[slug]` means "one of s, l, u, g", which nearly every line contains, so an
+# unused dynamic route always "had a reference".
 #
 # Generic stems (index, utils, types, ...) are searched by their full
 # basename only, not the bare stem -- the bare stem would match unrelated
@@ -53,8 +61,9 @@ fi
 self_path="${CANDIDATE#./}"
 self_path="${self_path#"$PWD/"}"
 
-matches="$(grep -rn --binary-files=without-match \
-  --exclude-dir=node_modules --exclude-dir=.git \
+matches="$(grep -rnF --binary-files=without-match \
+  --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=coverage \
+  --exclude=dead-code-report.md --exclude='*.tsbuildinfo' \
   "${search_terms[@]}" . 2>/dev/null \
   | awk -F: -v self="$self_path" '{ p = $1; sub(/^\.\//, "", p); if (p != self) print }')"
 

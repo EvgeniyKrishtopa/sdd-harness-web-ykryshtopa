@@ -1,7 +1,6 @@
 # Logging CONFIRMED findings — point 7
 
-Referenced from `SKILL.md` §4 step 6. Background:
-`harness-audit/v0.4.0-implemented/03-log-fields.txt` point 7.
+Referenced from `SKILL.md` §4 step 6.
 
 The nine `verdict`-bearing lines this pipeline already writes to
 the log (one per gate, plus `opsx-apply-git`'s own two
@@ -219,7 +218,7 @@ printf '%s\n' "$(jq -nc \
   --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   --arg change "<change-slug>" \
   --arg gate "<web-qa|code-review|test-coverage|deep-review|harness-review|e2e-replay>" \
-  --arg finding "<short description of what the finding was>" \
+  --arg finding '<short description of what the finding was>' \
   --arg outcome "<fixed|rejected|deferred>" \
   --arg ruleNumber "<CR-nn/SR-nn/DR-nn, or empty>" \
   '{ts:$ts,change:$change,kind:"finding",gate:$gate,finding:$finding,outcome:$outcome,ruleNumber:$ruleNumber}')" \
@@ -230,6 +229,9 @@ The `>>` target above is the branch's own file. `spec-clarify` and
 `spec-review`'s readiness lines replace it with their per-run file
 ("Where the log lives": `...--<check>--$(date -u +%Y%m%dT%H%M%SZ).jsonl`),
 everything else in the block stays as written.
+
+`finding` is text taken from a review: single quotes, each `'` inside as
+`'\''` (`command-hygiene.md`), or a backtick in it runs as a command.
 
 If `jq` isn't available, construct the equivalent line with `printf`
 instead. A failed log write never blocks the run — note it and move on.

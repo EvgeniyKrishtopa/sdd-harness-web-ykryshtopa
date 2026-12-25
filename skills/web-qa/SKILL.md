@@ -31,7 +31,7 @@ Gate 4.
    `${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/stack-detection.md`
    for what it detects.
 2. Confirm Playwright's browsers are installed before starting anything:
-   `npx playwright install --with-deps chromium` (add other engines only if
+   `npx playwright install chromium` (add other engines only if
    this change's flows need them). On a machine that already has them this
    is a fast no-op; skipping it means Gate 3 fails on a missing browser
    binary instead of on an actual app defect.
@@ -59,7 +59,7 @@ Gate 4.
    the configured port while this change's own sits elsewhere. No such line
    in that window (crash, unfamiliar output) → stop, tear down (below), and
    report the captured stdout/stderr as a Gate 3 failure; never guess a URL.
-5. Poll the real URL for a `2xx`/HTML response before handing off to the
+5. Poll the real URL (`curl -s <url>`) for an HTML response before handing off to the
    reviewer, bounded to ~60s at 1-2s intervals — don't let the QA pass start
    against a server that's still compiling, but also don't let a server that
    never comes up hang the gate forever. If the timeout is hit, tear down
@@ -134,14 +134,14 @@ diff, so nothing else here would re-open checkout on its own.
    match wins:** `design.md`'s Mermaid `sequenceDiagram` for that flow, if found (error branches plus happy path) → those states, overriding the subagent's default; else `ui-plan.md`'s screen row matching the flow's destination screen by screen name (a multi-screen flow consults each row crossed), if found → its states column, overriding the default the same way; else the subagent's own default matrix.
 2. The subagent relays a per-flow PASS/FAIL report, the per-surface UI
    States Matrix (loading/error/empty/offline, syncing/conflict only with
-   background sync, each PASS/FAIL or not-applicable-with-reason, never
-   silent), and a per-surface Keyboard Pass — reachability, focus
+   background sync, each PASS/FAIL, not applicable or not verified, with a
+   reason), and a per-surface Keyboard Pass — reachability, focus
    visibility, tab order, modal focus-trap/Escape, same format, reported
    beside the matrix, not folded into it (`agents/web-qa-manual-tester.md`).
 
 ## This is a must-pass gate with a fix loop, not CONFIRMED/PLAUSIBLE
 
-- **All-PASS** (every flow, state, and keyboard-pass check that applies) → proceed to Gate 4.
+- **All-PASS** (every flow, state, and keyboard-pass check that applies) → proceed to Gate 4, naming each "not verified" state to the human.
 - **Any FAIL**, in a flow, state, or keyboard-pass check → run the
   `debug-loop` skill, scoped to what failed:
   reproduce / isolate (its environment-first check — rule out a third-party
@@ -167,8 +167,7 @@ flow at a time. Never record automatically, and never bundle more than one
 flow into a single yes/no: the human decides per scenario, because a report
 that records everything that happened to pass turns into a pile of
 overlapping, half-duplicate tests within a few months, and that pile is a
-maintenance debt, not a safety net — see
-`harness-audit/v0.4.0-implemented/05-design-rationale.txt` decision 6.
+maintenance debt, not a safety net.
 
 1. Ask (`AskUserQuestion` fits well here — one scenario, a clear yes/no) for
    each individually-passed flow, after the whole gate's fix loop has

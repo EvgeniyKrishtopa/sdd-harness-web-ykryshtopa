@@ -27,10 +27,18 @@ const no = (reason) => {
 
 const dir = `openspec/changes/${change}`;
 const branch = git("branch", "--show-current").trim();
-tryGit("fetch", "--quiet", "origin", branch);
-const ref = tryGit("rev-parse", "--verify", "--quiet", `origin/${branch}`)
-  ? `origin/${branch}`
-  : "HEAD";
+if (!branch) no("no branch is checked out, switch to the parent first");
+
+// Without an origin there is no PR to wait for: a committed spec is enough.
+const hasOrigin = tryGit("remote", "get-url", "origin") !== null;
+const ref = hasOrigin ? `origin/${branch}` : "HEAD";
+if (hasOrigin) {
+  const fetched = tryGit("fetch", "--quiet", "origin", branch) !== null;
+  if (tryGit("rev-parse", "--verify", "--quiet", ref) === null) {
+    no(`${branch} is not on origin, so no spec PR has merged into it`);
+  }
+  if (!fetched) console.log(`note: could not fetch ${branch}, comparing with the last known ${ref}`);
+}
 
 if (tryGit("merge-base", "--is-ancestor", ref, "HEAD") === null) {
   no(`${branch} is behind ${ref}, sync it first`);

@@ -14,9 +14,8 @@ is the closed-list reason matching this gate's own applicability check —
 `UI not touched` exactly when `verdict` is `skipped`, empty
 otherwise. Also fill in its stated `reviewConfidence`, empty when skipped.
 `tokensTotal` is the `subagent_tokens` figure from the `<usage>` block the
-environment appends after the `web-qa-manual-tester` delegation returns
-(point 5, `harness-audit/v0.4.0-implemented/03-log-fields.txt`), `0` when
-skipped — never estimate it from a proxy.
+environment appends after the `web-qa-manual-tester` delegation returns,
+`0` when skipped — never estimate it from a proxy.
 Write the line only once `<usage>` has arrived — a background delegation
 reports first. If it never arrives, `tokensTotal` is `null` and
 `tokensNote` says why; never `0`, which `harness-stats` reads as a free run.

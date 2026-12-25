@@ -14,10 +14,21 @@ validated (each gate's outcome), and remaining risks.
 ## OpenSpec task granularity
 
 Commit once per numbered group in `tasks.md`. One group = one branch = one
-session boundary for `opsx-apply-git`. This explicitly overrides the general
-"never commit without being asked" default, but only at group/archive
-boundaries, for the spec PR below, and at the end of a chore run — nowhere
-else.
+session boundary for `opsx-apply-git`.
+
+## Where an agent commits without being asked
+
+This list overrides the general "never commit without being asked" default,
+and nothing outside it does:
+
+- a finished task group, with its fixes from review;
+- a `blocked` marker or a deferred entry the run leaves behind;
+- a review fix the human agreed to;
+- the run's check log (`.claude/harness-log/`);
+- a scaffold (`opsx-scaffold`), after its file map is approved;
+- the spec PR below;
+- the end of a chore run;
+- the archive move, after the run's PR has merged.
 
 ## Spec and code in separate PRs
 

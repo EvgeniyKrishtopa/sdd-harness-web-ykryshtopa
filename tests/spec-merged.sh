@@ -56,5 +56,21 @@ expect 1 "a parent behind origin must be synced first"
 git pull -q --ff-only origin feature/x
 expect 0 "synced parent passes"
 
+# 0.13.1: nothing to compare with is not "merged".
+git checkout -q --detach
+expect 1 "no branch checked out"
+git checkout -q -b feature/local-only
+expect 1 "a parent that is not on origin has no merged spec"
+git checkout -q feature/x
+git remote set-url origin "$T/gone.git"
+expect 0 "origin unreachable: the last known parent is compared"
+if node "$S" demo | grep -q '^note: could not fetch feature/x'; then
+  echo "  [OK]   ...and the failed fetch is reported"
+else
+  echo "  [FAIL] a failed fetch must be reported"; FAILED=1
+fi
+git remote remove origin
+expect 0 "no origin at all: a committed spec is enough"
+
 cd "$ROOT" || exit 1
 exit "$FAILED"

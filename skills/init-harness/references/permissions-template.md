@@ -9,7 +9,8 @@ Substitute `{{PACKAGE_MANAGER}}` with the detected command (`yarn`/`npm run`/
 `pnpm`), `{{BUILD_DIR}}` with `dist` (Vite) or `.next` (Next.js),
 `{{SERVE_SCRIPT}}` with the framework's serve-the-build script (`preview` for
 Vite, `start` for Next.js), `{{LOCKFILE}}` with the detected lockfile
-(`yarn.lock`/`package-lock.json`/`pnpm-lock.yaml`), and `{{TEST_RUNNER_CMD}}`
+(`yarn.lock`/`package-lock.json`/`pnpm-lock.yaml`), `{{DEV_SERVER_URL}}`
+with the manifest's `devServerUrl`, and `{{TEST_RUNNER_CMD}}`
 with the detected `testRunner`'s single-run command (`vitest run` for vitest,
 `jest` for jest). For any other runner, drop that line rather than guessing a
 command. Write the `npx playwright test` line only when `@playwright/test` is
@@ -30,17 +31,17 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
       "Bash(npx {{TEST_RUNNER_CMD}}:*)",
       "Bash(npx playwright test:*)",
       "Bash(npm info *)",
-      "Bash(npx openspec:*)",
+      "Bash(npx --no-install openspec:*)",
       "Bash(openspec:*)",
-      "Bash(pkill -f:*)",
       "Bash(cd:*)",
-      "Bash(curl -s http://localhost:*)",
+      "Bash(curl -s {{DEV_SERVER_URL}})",
       "Bash(which:*)",
       "Bash(mkdir:*)",
       "Bash(echo:*)",
       "Bash(sleep:*)",
       "Bash(kill:*)",
-      "Bash(git commit -m *)",
+      "Bash(git commit:*)",
+      "Bash(git merge:*)",
       "Bash(git checkout *)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
@@ -53,16 +54,28 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
       "Bash(git rev-parse:*)",
       "Bash(git log:*)",
       "Bash(gh pr create:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr list:*)",
       "Edit(./.claude/docs/**)",
       "Edit(./.claude/harness.json)"
     ],
     "deny": [
       "Read(**/.env)",
       "Read(**/.env.*)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/id_rsa)",
+      "Read(**/id_ed25519)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
       "Bash(cat .env:*)",
       "Bash(rm -rf:*)",
       "Bash(rm -fr:*)",
       "Bash(rm -r -f:*)",
+      "Bash(rm -f -r:*)",
+      "Bash(rm --recursive:*)",
       "Bash(find . -delete:*)",
       "Bash(git clean:*)",
       "Bash(git reset --hard:*)",
@@ -80,9 +93,7 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
       "Read(./node_modules/**)",
       "Read(./{{BUILD_DIR}}/**)",
       "Read(./coverage/**)",
-      "Read(./{{LOCKFILE}})",
-      "Read(./.env)",
-      "Read(./.env.*)"
+      "Read(./{{LOCKFILE}})"
     ]
   }
 }
@@ -111,11 +122,13 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
   command does both jobs, and blocking dependency changes wins over
   convenience. If a restore is genuinely needed, run it yourself in a
   terminal.
-- `Bash(npx openspec:*)` / `Bash(openspec:*)` match the CLI **binary** name,
-  which is `openspec` regardless of package name. The npm package installed
-  in Step 2 is `@fission-ai/openspec` (the bare `openspec` package is an
-  unrelated empty squatter) — that only affects the install command, not
-  these permission entries.
+- The OpenSpec entry is spelled `npx --no-install openspec` on purpose. The
+  package this harness installs is `@fission-ai/openspec`; the bare
+  `openspec` name on npm belongs to somebody else. Where the devDependency
+  is missing (a fresh clone, a branch from before it), plain `npx openspec`
+  would download and run that other package, without a prompt.
+  `--no-install` fails instead, which is the right answer: install the
+  project's dependencies first. Every skill here spells it this way.
 - `{{BUILD_DIR}}` is `dist` for Vite, `.next` for Next.js — read the detected
   framework from Step 1, don't hardcode one.
 - `{{SERVE_SCRIPT}}` is the same story one level less obvious: the script
@@ -156,11 +169,18 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
   prompts with broader allows such as `Bash(printf:*)`, `Bash(tee:*)`,
   `Bash(sh -c:*)` or `Bash(python3:*)`. Each one can write any file, so each
   one routes around the `deny` list below.
-- This `permissions.deny` list is only as strong as `allow` is narrow: a
-  broad `allow` entry defeats every `deny` rule it overlaps with, since
-  Claude Code doesn't enforce `deny` against a tool call that `allow`
-  already grants. It is not the same thing as the `.claudeignore` file from
-  Step 7 below — see that step's notes for why both exist.
+- `deny` always wins: Claude Code checks deny rules first, then ask, then
+  allow, so an `allow` entry never lifts a matching `deny`. What a broad
+  `allow` does is open a way around: `Bash(node -e:*)` reads `.env` without
+  matching any `Read(...)` rule. That is why `allow` stays narrow. This list
+  is not the same thing as the `.claudeignore` file from Step 7 below — see
+  that step's notes for why both exist.
+- `Bash(git commit:*)`, `Bash(git merge:*)` and `Bash(git push:*)` (0.13.1)
+  are what lets a run commit and push without a prompt. The plugin's git
+  hooks only add questions on top (main branch, force-push, secrets, a very
+  large commit, a skipped git hook); they never approve a command. Claude
+  Code checks each part of a chained command on its own, so
+  `git commit … && <something else>` still prompts for the something else.
 - **Path rules are written as `Edit(...)`, never `Write(...)`.** Claude Code
   checks file permissions against `Edit(path)` and `Read(path)` rules only:
   a `Write(path)` rule is accepted, never consulted, and produces a startup
@@ -184,17 +204,20 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
   `Bash(cat:*)`, `Bash(for *)`, and bare `Write`/`Edit`: each is a generic
   enough primitive to read or overwrite any file in the repo — including
   `.env`, `.git/hooks/*`, and `.claude/settings.json` itself — which routes
-  straight around the `deny` list above and the scoped `Write(...)`/
-  `Edit(...)` entries. If an agent needs to read a file, it has the `Read`
+  straight around the `deny` list above and the scoped `Edit(...)` entries. If an agent needs to read a file, it has the `Read`
   tool (subject to `deny`); it doesn't need `cat` or `node -e` as well.
-- `Bash(curl:*)` is narrowed to `Bash(curl -s http://localhost:*)` — the only
-  legitimate use in this harness is polling the local dev server in `web-qa`.
-  An unscoped `curl` is an exfiltration channel to any host.
+- `curl` is allowed for one exact command, `curl -s {{DEV_SERVER_URL}}`,
+  the one `web-qa` polls the dev server with. No `*` at the end: anything
+  after the address could be a second address or `-d @file`, which sends a
+  file to any host. A dev server that moved to another port prompts once.
+- `Bash(pkill -f:*)` is gone (0.13.1): nothing here uses it, and a loose
+  pattern stops programs the agent never started. `web-qa` stops its own dev
+  server with `kill <pid>`.
 - `Bash(rm -rf:*)` alone doesn't catch `rm -fr`, `rm -r -f`, `find . -delete`,
   or `git clean`/`git reset --hard` — added as explicit entries. This is
   still prefix matching, not semantic analysis: `Bash` deny rules match the
   start of the command string, so e.g. `find . -type f -delete` (flag before
-  `-delete`) or `rm --recursive --force` slip past the literal forms above.
+  `-delete`) or `rm -v -rf` slip past the literal forms above.
   Treat this whole `Bash` deny list as a speed bump that catches the common
   spellings, not a sandbox that catches every equivalent invocation — a
   determined or careless agent can still construct a destructive command

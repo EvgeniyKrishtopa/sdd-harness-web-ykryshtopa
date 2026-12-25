@@ -38,8 +38,9 @@ Gate 5 is satisfied. What diverged is the test and the requirement.
 
    ```bash
    hashes="$(git rev-parse --git-dir)/tmp-test-author-hashes"
-   git status --porcelain -- '*test*' '*spec*' | awk '{print $2}' \
-     | xargs -r shasum > "$hashes"
+   { git diff HEAD --name-only -z --diff-filter=d -- '*test*' '*spec*' ':!openspec'
+     git ls-files -z -o --exclude-standard -- '*test*' '*spec*' ':!openspec'; } \
+     | xargs -0 shasum > "$hashes"
    ```
 
    `.git/` keeps the file out of the working tree, so no stray file can be
@@ -49,14 +50,20 @@ Gate 5 is satisfied. What diverged is the test and the requirement.
    tests.** Not to fix an import, not to relax an assertion, not to correct
    what looks like an obvious mistake in them.
 
-4. **Before committing the group, re-hash the same files and compare.** Any
-   difference → stop and ask the human, naming the file and what changed.
+4. **Before committing the group, compare the same files with the record**:
+
+   ```bash
+   shasum -c --quiet "$(git rev-parse --git-dir)/tmp-test-author-hashes"
+   ```
+
+   No output and exit 0 → unchanged. Any line (a changed or deleted test)
+   → stop and ask the human, naming the file and what changed.
    Two outcomes, and it is not yours to pick:
 
    - the test misreads the requirement → `test-author` rewrites it, not you;
    - the requirement itself reads two ways → the spec is what changes.
 
-   Delete `$hashes` on every exit path — the stop above included — the same
+   Delete the record on every exit path — the stop above included — the same
    cleanup rule `SKILL.md` §4's diff file follows.
 
 A test that turns out to be impossible to satisfy is the same stop, not a

@@ -61,7 +61,7 @@ leaves everything else alone. What it does on each version is listed in
 OpenSpec to 2.x and shows what it will remove before removing it.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.13.0"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.13.1"`.
 
 ---
 
@@ -193,7 +193,7 @@ The plugin never writes CI files; at most it prints a job template.
 - **`maxFixAttempts`** — how many tries `debug-loop` gets before asking you
   (default 2).
 - **`trivialDiffThreshold` / `trivialDiffPaths`** — tiny diffs in these paths
-  skip the code review.
+  skip the code review. Scripts and HTML never do.
 - **`makerChecker.enabled`** — a separate agent writes each group's tests
   before the code exists, and the code may not edit them. Off by default.
 - **`scaffold.enabled`**, **`designSystem.enabled`** — the stub-file step and
@@ -226,9 +226,10 @@ Full schema: `skills/init-harness/references/manifest-schema.md`.
 | `record-decision` | Record a decision made outside the flow |
 | `dead-code-report` | Unused files, exports and dependencies, sorted by confidence; deletes nothing |
 
-The skills call eight agents (`agents/`). Six can't write at all;
-`spec-reviewer` only adds the isolated/judgement-heavy marker to
-`tasks.md`, and `test-author` writes only tests, and only with
+The skills call eight agents (`agents/`). Six have no
+tool for editing files; four of them do have a shell, for reading only, and
+that limit is an instruction, not a lock. `spec-reviewer` only adds the
+isolated/judgement-heavy marker to `tasks.md`, and `test-author` writes only tests, and only with
 `makerChecker` on. The two
 reviewers of code look up library behaviour in context7 themselves and mark
 a claim they couldn't confirm.

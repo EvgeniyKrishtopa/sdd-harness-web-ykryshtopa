@@ -12,10 +12,8 @@ the harness log (see "Not a gate" below).
 
 The seven automated gates only ever look at what a task *changed*. A function
 that a task stopped calling — without touching the function itself — never
-appears in any diff, so no gate ever sees it. It just accumulates. See
-`harness-audit/v0.4.0-implemented/01-review-blind-spots.txt`, point 2, for the
-full argument, and `05-design-rationale.txt`, decisions 1-4, for why this is
-a command that reports rather than a seventh gate that deletes.
+appears in any diff, so no gate ever sees it. It just accumulates. This
+is a command that reports, never a gate that deletes.
 
 ## First run vs. later runs
 
@@ -84,9 +82,9 @@ For every candidate Step 2 is about to place in Group 1, run:
 scripts/verify-string-reference.sh <path-to-candidate-file> [project-dir]
 ```
 
-This searches the whole project (excluding only `node_modules`, per the
-plan, plus `.git` since that's history rather than the project as it stands
-today) for the file's own name as plain text — including inside a string
+This searches the whole project (excluding `node_modules`, `.git`, and what
+lists every file anyway: `coverage/`, `*.tsbuildinfo`, the previous report)
+for the file's own name as plain text — including inside a string
 literal, a config value, a comment. **Exit 0 with output means it found
 something: downgrade that finding to Group 3, no exceptions.** This is the
 single cheapest check in the whole command and it is not optional — skip it
@@ -122,7 +120,7 @@ positive the checks above missed), record it — don't just drop it from this
 run's report and let it come back next time:
 
 ```
-scripts/record-rejection.sh <category> <name> "<reason>" [project-dir]
+scripts/record-rejection.sh <category> '<name>' '<reason>' [project-dir]
 ```
 
 `category` is one of `file`, `dependency`, `binary`, `unresolved`, `export`,

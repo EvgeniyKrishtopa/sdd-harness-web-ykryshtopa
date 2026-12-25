@@ -1,7 +1,7 @@
 # Manual regression checklist
 
 This plugin has no CI and no automated way to drive Claude Code itself, so
-the 6 review gates, the hook layer, and `init-harness` can only be verified
+the review gates, the hook layer, and `init-harness` can only be verified
 by actually installing the plugin into a real repository and running it.
 That gap is exactly how three silent P0 bugs (#1 the missing `"hooks"`
 wrapper, #2 the missing `Edit` tool on `spec-reviewer`, #3 the
@@ -22,14 +22,12 @@ before merging into `main`** — 0.2.0's live passes only ever ran against
 `vite-vitest-yarn`; `next-jest-pnpm` never got a full live run before that
 release shipped. Don't repeat that gap for 0.3.0.
 
-Run both automated scripts **first**, every time — they're free, need no
-network, and between them they cover the manifest shapes, the frontmatter,
-and every hook's actual decision. Don't start the manual passes below if
-either fails.
+Run every automated script **first**, every time: they're free and cover the
+manifest shapes, the frontmatter, every hook's decision and every script the
+skills call. Don't start the manual passes below if one fails.
 
 ```
-bash tests/smoke-json-schema.sh   # manifests, frontmatter, official validator
-bash tests/hook-behaviour.sh      # every hook's decision, on a throwaway repo
+for t in tests/*.sh; do bash "$t" || break; done
 ```
 
 `smoke-json-schema.sh` would have caught #1 and #21 by itself, and now also
@@ -56,8 +54,9 @@ The plugin must be tested against a repo it doesn't already live inside.
    claude plugin details sdd-harness-web-ykryshtopa
    ```
 
-   `details` is the fast sanity check: it must list 10 skills, 5 agents by
-   name, 3 hook events and 1 MCP server. Agents showing up unnamed or
+   `details` is the fast sanity check: it must list every folder
+   of `skills/`, every file of `agents/` by name, 3 hook events and 2 MCP
+   servers. Agents showing up unnamed or
    missing means their frontmatter failed to parse. Undo afterwards with
    `claude plugin uninstall` + `claude plugin marketplace remove`.
 4. Install real dependencies: `yarn install` (vite fixture) or

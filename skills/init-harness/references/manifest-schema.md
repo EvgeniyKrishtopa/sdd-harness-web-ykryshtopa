@@ -182,7 +182,8 @@ Merge into the file Step 2d already started (it may already contain just the
   (Gate 4+5) skips itself, at zero model cost, for a run whose cumulative
   diff changes fewer than `trivialDiffThreshold` lines (`git diff
   --shortstat`) **and** every changed path matches one of
-  `trivialDiffPaths` (cost-optimization #36) — a 3-line CSS tweak or a typo
+  `trivialDiffPaths` (cost-optimization #36). A script or HTML file is
+  always reviewed, whatever glob covers it (0.13.1) — a 3-line CSS tweak or a typo
   fix in a `.md` file doesn't need a full review pass. A user who wants a
   stricter or looser bar edits this manifest directly; there's no separate
   prompt for it.
@@ -191,7 +192,7 @@ Merge into the file Step 2d already started (it may already contain just the
   bound a `web-qa` fix loop or a `code-review` CONFIRMED fix attempt before
   escalating to a human. A user who wants a stricter or looser bar edits
   this manifest directly.
-- `openspec` — already written by Step 2e; carry it over unchanged.
+- `openspec` — already written by Step 2d; carry it over unchanged.
 - `disabledRules` — an array of rule codes (`"CR-07"`, `"SR-02"`, `"DR-03"`,
   ...) this project has switched off, keyed against the permanent codes
   listed in `agents/code-reviewer.md`, `agents/spec-reviewer.md`, and

@@ -8,8 +8,12 @@
 # it can't take apart at all ($(...), heredocs, loops, several lines). Either
 # way the guard sees the whole command string. So each guard first finds the
 # parts of the command that really invoke its subcommand, and decides from
-# those parts' arguments only. No such part -> no decision at all: the call
-# goes through the normal permission flow, as if this hook didn't exist.
+# those parts' arguments only.
+#
+# A guard only ever answers "ask", or says nothing. It never answers "allow":
+# that skips the permission prompt for the whole command, so one harmless
+# `git commit` would also approve whatever is chained after it. What may run
+# without a prompt is decided by permissions.allow, part by part.
 #
 # If the command can't be read (no jq/python3/node, empty payload), the guard
 # behaves as it did before it read commands: it assumes a matching part
@@ -132,24 +136,21 @@ find_parts() {
     }'
 }
 
-decide() { # decide ask|allow [reason]
-  if [ "$1" = allow ]; then
-    echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}'
-  else
-    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"%s"}}\n' "$2"
-  fi
+ask() { # ask <reason>: a branch name may hold a double quote, JSON may not
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"%s"}}\n' \
+    "$(printf '%s' "$1" | tr -d '"\\')"
   exit 0
 }
 
 # ask_if_unsafe_branch <verb>: the protected-branch and detached-HEAD asks
 # every git guard shares.
 ask_if_unsafe_branch() {
-  [ -z "$branch" ] && decide ask "Detached HEAD: cannot verify this is not the protected branch, confirm before $1."
+  [ -z "$branch" ] && ask "Detached HEAD: cannot verify this is not the protected branch, confirm before $1."
   if [ "$branch" = "$protected" ] || { [ -z "$default" ] && [ "$branch" = master ]; }; then
     case "$1" in
-      committing) decide ask "Committing directly on $branch requires confirmation." ;;
-      merging) decide ask "Merging into $branch requires confirmation." ;;
-      pushing) decide ask "Pushing while on $branch requires confirmation." ;;
+      committing) ask "Committing directly on $branch requires confirmation." ;;
+      merging) ask "Merging into $branch requires confirmation." ;;
+      pushing) ask "Pushing while on $branch requires confirmation." ;;
     esac
   fi
 }
@@ -176,7 +177,7 @@ if [ "$mode" = gh-api ]; then
     done
     method=$(printf '%s' "${method:-${fields:+POST}}" | tr '[:lower:]' '[:upper:]')
     case "$method" in POST|PATCH|PUT|DELETE)
-      [ -n "$target" ] && decide ask "Creating commits/refs through the GitHub API bypasses local git hooks; confirm." ;;
+      [ -n "$target" ] && ask "Creating commits/refs through the GitHub API bypasses local git hooks; confirm." ;;
     esac
   done
   exit 0
@@ -193,27 +194,29 @@ protected="${default:-main}"
 case "$mode" in
 merge)
   ask_if_unsafe_branch merging
-  decide allow
   ;;
 
 push)
   ask_if_unsafe_branch pushing
   args=$(words "$mine")
-  if printf '%s\n' "$args" | grep -qE -- '^(--force|--force-with-lease(=.*)?|\+.+|-[a-zA-Z]*f[a-zA-Z]*)$'; then
-    decide ask "Force-push requires confirmation."
+  # git takes any unambiguous start of a long option, so --forc is --force.
+  if printf '%s\n' "$args" | grep -qE -- '^(--for(c(e.*)?)?|\+.+|-[a-zA-Z]*f[a-zA-Z]*)$'; then
+    ask "Force-push requires confirmation."
+  fi
+  if printf '%s\n' "$args" | grep -qE -- '^(--al+|--b[ranches]*|--m[iror]*|[^-].*\*.*)$'; then
+    ask "This push sends every branch (--all, --branches, --mirror or a * refspec), the protected one included; confirm."
   fi
   # Skipping .husky/pre-push skips its tests, services check and audit; the
   # harness forbids it (opsx-apply-git references/ci-probes.md).
-  if printf '%s\n' "$args" | grep -qxF -- --no-verify; then
-    decide ask "This push skips .husky/pre-push (--no-verify, HUSKY=0 or core.hooksPath): its tests and audit won't run. Confirm."
+  if printf '%s\n' "$args" | grep -qE -- '^--no-veri(f|fy)?$'; then
+    ask "This push skips .husky/pre-push (--no-verify, HUSKY=0 or core.hooksPath): its tests and audit won't run. Confirm."
   fi
   # Destination of each refspec: drop a leading +, everything up to the last
   # colon, and refs/heads/. Options and their values never equal a branch.
   refs=$(printf '%s\n' "$args" | grep -v '^-' | sed -e 's@^+@@' -e 's@^.*:@@' -e 's@^refs/heads/@@')
   if printf '%s\n' "$refs" | grep -qxF -- "$protected" || { [ -z "$default" ] && printf '%s\n' "$refs" | grep -qxF master; }; then
-    decide ask "Push command references the protected branch by name; confirm target."
+    ask "Push command references the protected branch by name; confirm target."
   fi
-  decide allow
   ;;
 
 commit)
@@ -245,7 +248,7 @@ commit)
   for w in $(words "$mine"); do
     case "$w" in
       --all) against=HEAD ;;
-      --no-verify) no_verify=1 ;;
+      --no-veri|--no-verif|--no-verify) no_verify=1 ;;
       --*) ;;
       -*) f=${w#-}
           while [ -n "$f" ]; do
@@ -260,14 +263,22 @@ commit)
   done
   # Skipping .husky/pre-commit skips its typecheck and lint; the harness
   # forbids it (opsx-apply-git references/ci-probes.md).
-  [ -n "$no_verify" ] && decide ask "This commit skips .husky/pre-commit (--no-verify, -n, HUSKY=0 or core.hooksPath): typecheck and lint won't run. Confirm."
-  diff=$(git diff $against)
+  [ -n "$no_verify" ] && ask "This commit skips .husky/pre-commit (--no-verify, -n, HUSKY=0 or core.hooksPath): typecheck and lint won't run. Confirm."
+  # Plain output whatever the user's git config says: a colour code or an
+  # external diff tool would hide the added lines from the scan below.
+  diff=$(git diff --no-color --no-ext-diff $against)
   # Unreadable command: keep the old fallback to the whole tree when nothing
   # is staged, rather than allow what used to be asked about.
-  if [ -z "$cmd" ] && [ -z "$diff" ]; then against=HEAD; diff=$(git diff HEAD); fi
-  scan=$(printf '%s\n' "$diff" | grep -vE 'process\.env|import\.meta\.env|os\.environ|ENV\[')
-  if printf '%s' "$scan" | grep -qEi -- '-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|(secret|api)_?key[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+_.-]{16,}|password[[:space:]]*[:=][[:space:]]*[^[:space:]]{8,}'; then
-    decide ask "Staged diff matches a secret-like pattern (API key, private key block, or hardcoded password). Confirm before committing."
+  if [ -z "$cmd" ] && [ -z "$diff" ]; then against=HEAD; diff=$(git diff --no-color --no-ext-diff HEAD); fi
+  # Added lines only: taking a secret out of the code is not a leak.
+  added=$(printf '%s\n' "$diff" | grep '^+')
+  # Known token shapes count on any line, in their exact case. The loose
+  # name=value shapes skip lines that read the value from the environment.
+  tokens='-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22}|xox[abeprs]-[A-Za-z0-9-]{10}|sk-ant-[A-Za-z0-9_-]{20}|[rs]k_live_[A-Za-z0-9]{16}|AIza[A-Za-z0-9_-]{35}'
+  named='(secret|api)_?key[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+_.-]{16,}|password[[:space:]]*[:=][[:space:]]*[^[:space:]]{8,}'
+  if printf '%s\n' "$added" | grep -qE -- "$tokens" \
+     || printf '%s\n' "$added" | grep -vE 'process\.env|import\.meta\.env|os\.environ|ENV\[' | grep -qEi -- "$named"; then
+    ask "Staged diff matches a secret-like pattern (API key, private key block, or hardcoded password). Confirm before committing."
   fi
   # The size threshold is about what a person reviews line by line, so the
   # manifest's lockfile (generated, never read that way) is left out of the
@@ -277,7 +288,8 @@ commit)
   ins=$(printf '%s' "$stat" | grep -oE '[0-9]+ insertion' | grep -oE '[0-9]+')
   del=$(printf '%s' "$stat" | grep -oE '[0-9]+ deletion' | grep -oE '[0-9]+')
   lines=$(( ${ins:-0} + ${del:-0} ))
-  [ "$lines" -gt 500 ] && decide ask "Large commit ($lines changed lines) - confirm this is intentional."
-  decide allow
+  [ "$lines" -gt 500 ] && ask "Large commit ($lines changed lines) - confirm this is intentional."
   ;;
 esac
+
+exit 0   # nothing to ask about; a non-zero exit would make hooks.json ask

@@ -20,7 +20,7 @@ it ready to implement.
    First check whether `openspec/` exists at all (`test -d openspec/`, 0
    tokens, no command invoked) — if it doesn't, there's nothing to check
    yet; skip straight to step 1, which stops and tells the user to run
-   `init-harness` first. Only once it exists, run `npx openspec list` (or,
+   `init-harness` first. Only once it exists, run `npx --no-install openspec list` (or,
    if unavailable, list `openspec/changes/*/` directories and exclude
    `archive/`) to check for a change already proposed but not yet archived.
    A spec still in review is not in the working tree: an open
@@ -40,8 +40,8 @@ it ready to implement.
         by hand (it creates the section if needed;
         `${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/progress-template.md`):
         `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/progress.mjs"
-        pause --change "<slug>" --date "$(date -u +%Y-%m-%d)" --reason "<one
-        line>"`. That makes it visible to anyone reading the file. This
+        pause --change "<slug>" --date "$(date -u +%Y-%m-%d)" --reason '<one
+        line>'`. That makes it visible to anyone reading the file. This
         is a *different* change than whatever `PROGRESS.md`'s own
         `Current change`/`Status` sections describe — never write it into
         the `Blocked:` line there, which is `opsx-apply-git`'s and scoped to
@@ -93,7 +93,7 @@ it ready to implement.
    existing modules still doesn't need a scaffold. No separate question to
    the human here; this is computed silently, the same way the route
    questions above are.
-3. Run the vendored `openspec` proposal flow (`npx openspec` CLI, or the
+3. Run the vendored `openspec` proposal flow (`npx --no-install openspec` CLI, or the
    vendored `openspec-propose` skill if this project has one) to
    generate the full artifact set: proposal, `design.md`, specs, `tasks.md`.
    As soon as the change's folder exists, write step 2's route verdict as

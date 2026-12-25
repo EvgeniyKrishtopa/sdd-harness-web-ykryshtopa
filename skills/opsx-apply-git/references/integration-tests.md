@@ -3,8 +3,6 @@
 Read from `SKILL.md` §3 (both cases) when `.claude/harness.json` has a
 `tests.integration` block and the group adds a new boundary to a service.
 Without the block, nothing here applies and the group behaves as before.
-Background: `harness-audit/v0.11.0-planned/06-review-and-stats.txt`,
-point 10.
 
 A unit test with the service's client stubbed out proves only that the
 code called the stub. The written rule has to sit where the code is
