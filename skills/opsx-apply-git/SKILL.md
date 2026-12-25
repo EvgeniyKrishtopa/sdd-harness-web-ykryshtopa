@@ -70,12 +70,13 @@ unclassified group.
 
 If a task names the `FR-`/`NFR-` identifier it implements (`rules.tasks` in
 `openspec/config.yaml`, seeded by `init-harness` Step 2e, requires this),
-leave a matching `implements <ID> of <change-name>` comment (any comment
-syntax) in the code or test that satisfies it; several IDs go in one list —
-`implements FR-4, NFR-3 of <change-name>`, or `FR-4 and NFR-3`. This is the
-only thing `code-review`'s grep-based coverage check (§4 step 2;
-`skills/code-review/references/traceability-prefilter.md`) goes on: skip
-the comment and the identifier reports as uncovered though the work happened.
+leave a matching `implements <ID> of <change-name>` comment directly above
+the test that verifies it; several IDs go in one list — `implements FR-4,
+NFR-3 of <change-name>`, or `FR-4 and NFR-3`. **Only in test files**:
+components and all other production code never name a requirement, a task or
+the change. This is the only thing `code-review`'s grep-based coverage check
+(§4 step 2; `skills/code-review/references/traceability-prefilter.md`) goes
+on: skip the comment and the identifier reports as uncovered.
 
 ### Blocked tasks
 

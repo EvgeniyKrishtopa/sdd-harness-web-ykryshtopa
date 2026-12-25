@@ -129,10 +129,11 @@ it. Otherwise check:
    this change** (an older change, or one the `test-plan` skill never ran
    for) — fall back to the calling skill's requirement-ID coverage result
    instead (its own grep check against `proposal.md`'s `FR-`/`NFR-`
-   identifiers and `implements <id> of <change>` markers), not a spec to
-   read cold: either a list of uncovered identifiers, "all requirement IDs
-   covered", or "traceability unavailable" (this change's `proposal.md`
-   defines no identifiers either). Every identifier on an uncovered list is
+   identifiers and the `implements <id> of <change>` markers in the tests;
+   never ask for one in production code), not a spec to read cold: either a
+   list of uncovered identifiers, "all requirement IDs covered", or
+   "traceability unavailable" (this change's `proposal.md` defines no
+   identifiers either). Every identifier on an uncovered list is
    a **CONFIRMED** finding — name the identifier and what's missing, rather
    than re-deriving coverage from the spec yourself. An identifier marked
    covered is not the end of the check: a requirement can carry more than
