@@ -60,12 +60,15 @@ neighboring step, that step is scoped wrong.
    approve it, or fix it. A fix is discussed in conversation, and the map is
    shown again after each change. Ask nothing about the architecture here —
    see "What this stage does not do" above.
-6. Once approved, create the files. Content rules: "What a scaffold is",
+6. Once approved, cut `feature/<change>-scaffold` off the change's parent
+   branch, then create the files. Content rules: "What a scaffold is",
    below.
 7. Run typecheck and lint using `scripts.typecheck` and `scripts.lint` from
    the manifest. A failure gets fixed in the scaffold, never waved off by
    loosening the check. The project's existing test suite must stay green —
-   this stage adds no tests of its own.
+   this stage adds no tests of its own. Green → commit the files as one
+   commit, `scaffold(<change>): <short summary>`: the review in step 8 reads
+   the branch's diff, and an uncommitted file is not in it.
 8. **Run the scaffold review — Gate 2b.** Read `.claude/harness.json`'s
    `models.architecture` key and pass it as the `model` override, the same
    way `architecture-review` does; missing manifest or key → the agent's own
@@ -74,16 +77,14 @@ neighboring step, that step is scoped wrong.
    `docs/decisions/`, a 0-token `test -d` — and pass whichever exists.
    Delegate to the `architecture-reviewer` subagent (`Agent` tool) in its
    scaffold-review mode, handing it: this branch's diff against its parent
-   branch, `design.md` (including its sequence diagrams), `tasks.md`, and
+   branch (`git diff <parent>..HEAD`; empty → step 7's commit is missing), `design.md` (including its sequence diagrams), `tasks.md`, and
    the decisions-folder path if one exists. Also pass the manifest's
    `disabledRules` array as context, the same way `architecture-review`
    does — an empty or missing array disables nothing.
    - **CONFIRMED finding** — show it to the human and ask whether to fix the
      scaffold now or continue anyway. Do not silently continue past an
      unresolved CONFIRMED finding. A fix lands as its own commit on this
-     same scaffold branch — this stage's one-commit shape from step 11
-     below still holds for the scaffold itself; a fix commit added after
-     review is expected, not an exception to it.
+     same scaffold branch, never an amend.
    - **Clean, or PLAUSIBLE-only** — continue to the next step.
    Then append one line to a log file of this run's own,
    `.claude/harness-log/<branch>--scaffold-review--<UTC time>.jsonl` — see
@@ -102,10 +103,10 @@ neighboring step, that step is scoped wrong.
     (`skills/opsx-apply-git/references/decision-threshold.md`). No rejected
     alternative → write nothing; a decision record for every single
     scaffold is not the goal.
-11. Branch `feature/<change>-scaffold` off the change's own parent branch,
-    one commit `scaffold(<change>): <short summary>` (plus the review's fix
-    commit from step 8, if there was one), open a merge request into the
-    parent. The human merges it. Once merged, the parent branch already
+11. Commit the map and the decision record, if there is one
+    (`docs(<change>): scaffold map`), push the branch and open a PR into the
+    parent (`gh pr create`; `forge` `"other"` → print the branch, the parent
+    and the body instead). The human merges it. Once merged, the parent branch already
     contains the scaffold, and the change's first task group builds on top
     of it rather than inventing structure of its own.
 12. Report: how many files were created, where the map was written, the

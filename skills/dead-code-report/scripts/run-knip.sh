@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Runs the project's own knip when it has one, otherwise fetches it via npx --
 # this plugin's rules forbid installing packages into a target project, so
-# knip is never added as a devDependency
-# (harness-audit/v0.4.0-implemented/01-review-blind-spots.txt, point 2, step
-# 1). The fetched one is held to major version 6, the one whose config schema
+# knip is never added as a devDependency.
+# The fetched one is held to major version 6, the one whose config schema
 # record-rejection.mjs writes: an unpinned fetch runs whatever was published
 # last, on the user's machine, with the user's rights.
 #

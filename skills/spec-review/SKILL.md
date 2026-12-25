@@ -152,8 +152,7 @@ response, the model it actually ran on (`group` carries this run's route,
 always runs at change scope), and its stated `reviewConfidence`. `skipReason` is always empty
 here — this gate never logs `verdict: "skipped"` itself. `tokensTotal` is
 the `subagent_tokens` figure from the `<usage>` block the environment
-appends after the `spec-reviewer` delegation returns (see
-`harness-audit/v0.4.0-implemented/03-log-fields.txt` point 5) — never estimate
+appends after the `spec-reviewer` delegation returns — never estimate
 this from `durationMs` or any other proxy.
 Write the line only once `<usage>` has arrived — a background delegation
 reports first. If it never arrives, `tokensTotal` is `null` and

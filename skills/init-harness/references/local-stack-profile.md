@@ -117,11 +117,21 @@ integration tests deliberately can't see. A package script, e.g.
 with the end-to-end layer and writes the `preflight` key only for the
 script it wrote itself (`references/test-layers.md`).
 
+The first lines load the app's settings the way its dev server does. They
+are the only part that depends on the framework — on Vite, use these instead
+of the `@next/env` ones, and read the settings from `env`, not `process.env`:
+
+```js
+import { loadEnv } from 'vite'
+
+const env = loadEnv('development', process.cwd(), '') // '' — every name, not only VITE_*
+```
+
 ```js
 // scripts/qa-preflight.mjs — one probe per external service the app uses
-import { loadEnvConfig } from '@next/env'
+import nextEnv from '@next/env'
 
-loadEnvConfig(process.cwd(), true) // the same loading next dev does
+nextEnv.loadEnvConfig(process.cwd(), true) // the same loading next dev does
 
 const probes = [
   // { name, url: <the app's own setting>, init: <a request that cannot change data>, expect: <status> }

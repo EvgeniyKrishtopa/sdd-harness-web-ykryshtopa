@@ -1,7 +1,6 @@
 # The pre-push result: integration tests and a failed audit — step 4
 
-Referenced from `SKILL.md` §4 step 4. Background:
-`harness-audit/v0.11.0-planned/02-integration-pre-push.txt`.
+Referenced from `SKILL.md` §4 step 4.
 
 The integration tests run inside `.husky/pre-push`, where this skill only
 sees whether the push went through — not how those tests ended. The hook

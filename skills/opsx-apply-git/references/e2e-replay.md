@@ -1,7 +1,6 @@
 # Replaying recorded scenarios before push — step 3a
 
-Referenced from `SKILL.md` §4 step 3a. Background:
-`harness-audit/v0.11.0-planned/03-e2e-replay-before-push.txt`.
+Referenced from `SKILL.md` §4 step 3a.
 
 Recorded scenarios used to run only inside the next `web-qa`, which runs
 once per change, on its last group, and only when the change touched the
@@ -37,7 +36,8 @@ the script below.
   (`<this file's folder>`: the folder you read this file from, as a full
   path):
   ```bash
-  main=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
+  main=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null \
+    || git ls-remote --symref origin HEAD | awk '/^ref:/{sub("refs/heads/","",$2); print "origin/"$2; exit}')
   node "<this file's folder>/../scripts/affected-scenarios.mjs" \
     --base "$(git merge-base "$main" HEAD)" --dir "<dir>" --change "<change-slug>" \
     --framework "$(jq -r '.framework // empty' .claude/harness.json)"

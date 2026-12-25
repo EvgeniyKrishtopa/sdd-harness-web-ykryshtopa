@@ -40,8 +40,8 @@ it ready to implement.
         by hand (it creates the section if needed;
         `${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/progress-template.md`):
         `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/progress.mjs"
-        pause --change "<slug>" --date "$(date -u +%Y-%m-%d)" --reason "<one
-        line>"`. That makes it visible to anyone reading the file. This
+        pause --change "<slug>" --date "$(date -u +%Y-%m-%d)" --reason '<one
+        line>'`. That makes it visible to anyone reading the file. This
         is a *different* change than whatever `PROGRESS.md`'s own
         `Current change`/`Status` sections describe — never write it into
         the `Blocked:` line there, which is `opsx-apply-git`'s and scoped to

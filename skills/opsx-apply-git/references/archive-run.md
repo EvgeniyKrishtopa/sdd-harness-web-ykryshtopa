@@ -18,8 +18,7 @@ a change that was never actually accepted (#19).
    (`"github"`, or absent — a manifest written before 0.6.0) → `gh pr view
    <branch-or-number> --json state --jq .state`. Either source resolves to
    the same three outcomes, not two:
-   - **`MERGED`** (or the human confirms it) → sync the parent (see the syncing procedure in §3 — the
-     same squash/rebase-merge case can apply here too). Then two checks,
+   - **`MERGED`** (or the human confirms it) → sync the parent (§3, "Syncing the parent"). Then two checks,
      before any archive branch exists: a `- [ ]` line left in the synced
      `tasks.md`, such as a `Rework:` group from a spec revision → do not
      archive, go back to §2 (a task the human called obsolete → ask); the

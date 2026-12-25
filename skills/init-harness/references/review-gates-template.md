@@ -30,17 +30,18 @@ by design (see below).
   pre-filter skips this whole delegation for a trivial run — under
   `trivialDiffThreshold` changed lines (default 10) and every changed path
   matching `trivialDiffPaths` (default `*.md`, `*.css`, `*.svg`,
-  `public/**`), both configured in `.claude/harness.json`.
+  `public/**`), both configured in `.claude/harness.json`. A script or HTML
+  file is always reviewed, even under `public/`.
 - **Deep review**, inside the same `code-review` step and logged under its
   own `deep-review` name: a security and architecture-as-built pass on top
   of Gates 4/5, spawned only when a second 0-token prefilter finds a risk
   signal in the diff (auth, permissions, payments, migrations, config,
-  secrets, uploads, CI/CD configuration — `.github/workflows/`,
+  secrets, uploads, server entry points, CI/CD configuration — `.github/workflows/`,
   `Dockerfile`, `vercel.json` and the like). Most runs skip it, and the skip
   is logged too. It is not a seventh gate — it pauses on a CONFIRMED
   finding exactly like Gate 4.
-- **Gate 6 — harness-review**, on the run's last group with pending tasks,
-  before its commit — but only when a 0-token precondition check finds this
+- **Gate 6 — harness-review**, on the run that finishes the change's last
+  pending group, after its commits and before the push — but only when a 0-token precondition check finds this
   run actually touched something it could review (`CLAUDE.md`/`AGENTS.md`,
   `.claude/`, `.husky/`, `openspec/config.yaml`, or a `package.json`
   script/dependency change);
@@ -149,7 +150,7 @@ same ratchet principle this harness applies to what gets *added* — it's
 also supposed to apply to what's already here.
 
 Same cadence, separate ritual: run the `dead-code-report` skill about once a
-month too. None of the six gates above ever looks at code a task stopped
+month too. None of the gates above ever looks at code a task stopped
 referencing without touching it, so that only accumulates unless something
 goes looking on a schedule. It only reports and drafts a change proposal —
 it never deletes anything itself.

@@ -226,9 +226,10 @@ Full schema: `skills/init-harness/references/manifest-schema.md`.
 | `record-decision` | Record a decision made outside the flow |
 | `dead-code-report` | Unused files, exports and dependencies, sorted by confidence; deletes nothing |
 
-The skills call eight agents (`agents/`). Six can't write at all;
-`spec-reviewer` only adds the isolated/judgement-heavy marker to
-`tasks.md`, and `test-author` writes only tests, and only with
+The skills call eight agents (`agents/`). Six have no
+tool for editing files; four of them do have a shell, for reading only, and
+that limit is an instruction, not a lock. `spec-reviewer` only adds the
+isolated/judgement-heavy marker to `tasks.md`, and `test-author` writes only tests, and only with
 `makerChecker` on. The two
 reviewers of code look up library behaviour in context7 themselves and mark
 a claim they couldn't confirm.

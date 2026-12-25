@@ -102,37 +102,22 @@ skipped or obsolete, or ticks one with a `deferred` pointer, **read `references/
 
 ### Syncing the parent (used by both cases below)
 
-`git fetch origin && git pull --ff-only` (skip entirely if the parent has no
-upstream yet) is the happy path. It fails as soon as a previous run's PR was
-merged with squash or rebase — common defaults on many repos — because the
-parent's local history no longer has a commit that's an ancestor of
-`origin/<parent>`, so a fast-forward is impossible even though nothing was
-actually lost. Don't treat that failure as a hard stop without checking which
-case it is:
+Run `git fetch origin`, then `git pull --ff-only origin <parent>`. Skip both
+only when `origin/<parent>` doesn't exist. A run's PR merged with squash or
+rebase doesn't break this: the local parent never held that run's commits.
+The pull fails only when the local parent has commits `origin/<parent>`
+lacks. Then find out whether they are already upstream in another form:
 
-1. Run `git fetch origin`, then `git pull --ff-only`.
-2. On failure, check **both** directions before concluding anything:
-   `git log --oneline <parent>..origin/<parent>` (what's new upstream) *and*
-   `git log --oneline origin/<parent>..<parent>` (what's local-only, not on
-   `origin` at all). The squash/rebase-merge case is specifically: the first
-   command shows a single squashed commit (or rebased sequence) that
-   supersedes exactly what this branch already had, **and** the second
-   command is empty — no local-only commits exist for `reset --hard` to
-   discard. If the second command shows anything, this isn't the safe case:
-   there's un-pushed local work that `reset --hard` would destroy, even if
-   the first command also looks like a clean squash.
-3. Only when the local-only side is empty, propose `git reset --hard
-   origin/<parent>` to the user and get **explicit confirmation** before
-   running it. This is the one documented, narrowly-scoped exception to this
-   skill's rule against destructive/history-rewriting operations (see
-   Exceptions below) — it's safe here only because the squashed/rebased
-   commit already contains everything the local branch had and nothing
-   local-only would be lost, and it must never run without that
-   confirmation (#18).
-4. If the divergence doesn't match that exact shape — local-only commits
-   exist, the upstream side doesn't look like a clean squash/rebase, or
-   anything else is ambiguous — stop and ask. Don't guess at a merge, rebase,
-   or reset yourself.
+1. `git log --oneline origin/<parent>..<parent>` lists them;
+   `git cherry origin/<parent> <parent>` marks each one: `-` the same change
+   is upstream, `+` it isn't. A merge commit isn't listed by the second.
+2. Every commit of the log has a `-` → nothing would be lost. Show the list
+   and ask the human to type `! git reset --keep origin/<parent>` in the
+   prompt. Moving a branch off its commits is their step, never yours (#18).
+   They ran it → pull again, go on.
+3. Anything else — a `+`, a commit missing from the second list, a pull that
+   failed for another reason → show what you found, stop and ask. Never
+   merge, rebase or reset the parent yourself.
 
 ### Case A — first pending group is isolated: autonomous batch
 
@@ -219,26 +204,30 @@ implement unattended is reviewed as one unit too, not group-by-group.
    or the manifest can't be parsed, rather than guessing or skipping the
    check entirely:
    ```bash
+   range="<parent>..HEAD"
    threshold=$(jq -r '.trivialDiffThreshold // 10' .claude/harness.json 2>/dev/null)
    [ -n "$threshold" ] || threshold=10
    globs=$(jq -r '.trivialDiffPaths[]? // empty' .claude/harness.json 2>/dev/null)
-   [ -n "$globs" ] || globs='*.md
-   *.css
-   *.svg
-   public/**'
-   stat=$(git diff --shortstat <parent>..HEAD)
+   [ -n "$globs" ] || globs=$(printf '%s\n' '*.md' '*.css' '*.svg' 'public/**')
+   # The globs as a regex: zsh does not read a pattern out of a variable.
+   globs_re=$(printf '%s\n' "$globs" | sed 's/[].[^$+(){}|\\]/\\&/g; s/?/./g; s/\*\**/.*/g; s/^/^/; s/$/$/')
+   stat=$(git diff --shortstat --no-renames "$range")
    ins=$(printf '%s' "$stat" | grep -oE '[0-9]+ insertion' | grep -oE '[0-9]+')
    del=$(printf '%s' "$stat" | grep -oE '[0-9]+ deletion' | grep -oE '[0-9]+')
-   lines=$(( ${ins:-0} + ${del:-0} ))
+   files=$(git -c core.quotePath=false diff --name-only --no-renames "$range")
+   outside=$(printf '%s\n' "$files" | grep -vE -- "$globs_re")
+   scripts=$(printf '%s\n' "$files" | grep -iE '\.([cm]?[jt]sx?|html?)$')
+   if [ -n "$files" ] && [ -n "$globs_re" ] && [ -z "$outside$scripts" ] && [ $(( ${ins:-0} + ${del:-0} )) -lt "$threshold" ]; then
+     echo trivial
+   else
+     echo review
+   fi
    ```
    (python3/node fallback if `jq` isn't available, same pattern as this
-   project's hooks.) If `lines` is under `threshold` **and** every path from
-   `git diff --name-only <parent>..HEAD` matches one of the `$globs` lines
-   (loop each changed file through a `case "$f" in $g) ... esac` against
-   each glob line — a single path outside the trivial set disqualifies the
-   whole run), skip the `code-review` delegation entirely
-   (cost-optimization #36): a 3-line CSS tweak or a typo fix in a `.md` file
-   doesn't need a full review pass. This must stay a deterministic shell
+   project's hooks.) `trivial` — under the threshold, every path in the
+   trivial set, and no script or HTML file, which is never trivial whatever
+   glob covers it (`public/sw.js` runs in every visitor's browser) — skips
+   the `code-review` delegation entirely (cost-optimization #36). This must stay a deterministic shell
    check — never "ask the model if this looks trivial," which would spend
    exactly the tokens this step exists to avoid. When skipped, write all
    three log lines yourself (same shape `code-review` would write, all
@@ -322,7 +311,7 @@ implement unattended is reviewed as one unit too, not group-by-group.
    on this run's last group with pending tasks only, before spawning
    `harness-reviewer` at all, check whether this run touched anything it
    could plausibly review:
-   `git diff --name-only <parent>..HEAD | grep -qE '^(CLAUDE|AGENTS)\.md|^\.claude/|^\.husky/|^openspec/config\.yaml$'`,
+   `git diff --name-only --no-renames <parent>..HEAD | grep -v '^\.claude/harness-log' | grep -qE '^(CLAUDE|AGENTS)\.md|^\.claude/|^\.husky/|^openspec/config\.yaml$'`,
    or `package.json`'s `scripts`/`dependencies`/`devDependencies`/
    `peerDependencies` actually changed. Compare those keys structurally, not
    with a line-based diff grep — a line-based check either misses a
@@ -361,7 +350,7 @@ implement unattended is reviewed as one unit too, not group-by-group.
    `.claude/harness.json`, `.claude/settings.json`, `.claude/docs/**`,
    `.husky/**`, `openspec/config.yaml`, plus this plugin's own
    `skills/`/`agents/` when its own repo is what's under review — e.g.
-   `git add .husky/pre-commit && git commit -m "chore: harness review — <summary>"`.
+   `git add .husky/pre-commit && git commit -m 'chore: harness review — <summary>'`.
    Every group is already committed (§3): it lands as the next commit.
 3a. **Replay the recorded scenarios — read `references/e2e-replay.md` now and
    follow it.** Otherwise only the next `web-qa` runs them, and a change
@@ -401,13 +390,13 @@ implement unattended is reviewed as one unit too, not group-by-group.
    hand (`${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/progress-template.md`):
    ```bash
    node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/progress.mjs" clock-out \
-     --change "<change-slug>" --branch "<this run's branch>" \
-     --last-commit "<short-hash> — <subject>" --done "<groups done, or none>" \
-     --in-progress "<group, or none>" --blocked "<group/task — reason, or none>" \
-     --next "<step>" --next "<step>" \
-     --clock-in "<this session's start, ISO-8601 UTC>" --clock-out "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+     --change '<change-slug>' --branch '<branch of this run>' \
+     --last-commit '<short-hash> — <subject>' --done '<groups done, or none>' \
+     --in-progress '<group, or none>' --blocked '<group/task — reason, or none>' \
+     --next '<step>' --next '<step>' \
+     --clock-in '<start of this session, ISO-8601 UTC>' --clock-out "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
    ```
-   One `--next` per remaining step; the script numbers them and drops this
+   Single quotes, always (`command-hygiene.md`). One `--next` per remaining step; the script numbers them and drops this
    change's `## Paused changes` line. Blocked reason = the task's
    `<!-- blocked: ... -->` marker. Re-read the file against `tasks.md`; on a
    mismatch, rerun with corrected values. Never commit it: it is gitignored.
@@ -450,9 +439,5 @@ numbered as below; other skills cite these numbers, so they stay listed here:
 
 - An unrelated fix found mid-task can land as its own focused commit.
 - Destructive/history-rewriting git operations are never part of this flow
-  — stop and ask if something goes wrong. The **only** exception is the
-  confirmed `git reset --hard origin/<parent>` in the squash/rebase-merge
-  recovery above (§3), and only under the exact narrow conditions and
-  explicit human confirmation described there — it is not a general license
-  to reset, and nothing else in this flow rewrites history or discards
-  commits.
+  — stop and ask if something goes wrong. No exception: even moving a
+  diverged parent (§3, "Syncing the parent") is a command the human types.
