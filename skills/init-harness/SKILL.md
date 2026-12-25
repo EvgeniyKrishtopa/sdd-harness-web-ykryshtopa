@@ -103,12 +103,12 @@ still considered configured either way.
 it: one question per optional test layer, asked only when its sign is found
 (a local service; `@playwright/test`). Neither found → no question.
 
-## Step 2 — install and initialize OpenSpec in Expanded (custom) profile
+## Step 2 — install and initialize OpenSpec with two skills
 
 This harness is built on OpenSpec (spec-driven development CLI) — it is not
-optional or assumed to already be present. It is also built against
-OpenSpec's **Expanded** workflow set, not the default **Core** profile — see
-below for why that distinction matters and how to get there safely.
+optional or assumed to already be present. It needs OpenSpec **2.4 or newer**
+and only two of its workflow skills, `propose` and `explore`. The rest would
+duplicate this plugin's `opsx-*` skills and take up context.
 
 The npm package to install is **`@fission-ai/openspec`** — the bare
 `openspec` package name is an unrelated empty squatter package (published as
@@ -119,7 +119,7 @@ the difference only matters at install time.
 ### 2a — prerequisite
 
 Check the Node version (`node --version`): OpenSpec requires **Node >=
-20.19.0**. If it's older, stop and tell the user to upgrade Node before
+22.20.0**. If it's older, stop and tell the user to upgrade Node before
 continuing — don't attempt the install against an unsupported runtime.
 
 ### 2b — install and initialize
@@ -127,63 +127,42 @@ continuing — don't attempt the install against an unsupported runtime.
 1. Check whether `@fission-ai/openspec` is already a devDependency (grep
    `package.json`).
 2. If not present, install it as a devDependency using the detected package
-   manager (`yarn add -D @fission-ai/openspec` /
-   `npm install -D @fission-ai/openspec` / `pnpm add -D @fission-ai/openspec`).
+   manager (`yarn add -D @fission-ai/openspec@^2.4.2` /
+   `npm install -D @fission-ai/openspec@^2.4.2` /
+   `pnpm add -D @fission-ai/openspec@^2.4.2`).
 3. Verify the install actually worked — run `npx openspec --version` and
-   confirm it prints a real semver, not an empty string or an error. Don't
-   just check the binary exists; the squatter package can resolve a bare
-   `openspec` install to a no-op binary with no visible failure.
-4. Run `npx openspec init` in the repo root if `openspec/` doesn't already
-   exist. This creates the `openspec/` workspace (specs, changes,
-   instructions) that every gate and the `opsx-*` skills read from.
-5. If `openspec/` already exists, run `npx openspec doctor` instead to
+   confirm it prints a real semver of 2.4 or newer. Don't just check the
+   binary exists; the squatter package can resolve a bare `openspec` install
+   to a no-op binary with no visible failure.
+4. Do 2c **before** `init`: the workflow list decides which skills `init`
+   writes.
+5. Run `npx openspec init --scope project --tools claude` in the repo root if
+   `openspec/` doesn't already exist. `--scope project` is required: without
+   it the skills go to the user's home folder and are shared by every
+   project. Installing skills needs Git and access to GitHub.
+6. If `openspec/` already exists, run `npx openspec doctor` instead to
    confirm it's healthy rather than re-initializing over existing work.
 
-### 2c — check and, if needed, upgrade the workflow profile
+### 2c — check the workflow list
 
-1. Run `npx openspec config list` and read the **`workflows` list, not the
-   `profile` string** — `profile: custom` says only that the user picked
-   their own selection, not which workflows are in it, and an incomplete
-   `custom` selection is the most likely failure here.
-2. If `new`, `continue` and `verify` are all present, skip to 2d — nothing
-   to change, whatever `profile` says.
-3. If any of the three is missing, **read `references/openspec-profile.md`
-   now and follow it**. Do not improvise this one: the setting is global to
-   the user's machine and affects their other OpenSpec projects, so it is
-   never changed silently or without their explicit confirmation.
+Run `npx openspec config list` and read the **`workflows` list**. If it is
+exactly `propose` and `explore`, go on. Otherwise **read
+`references/openspec-profile.md` now and follow it** — the setting is global
+to the user's machine, so it is never changed without their confirmation.
 
-### 2d — verify, and stop loudly if it didn't take
+### 2d — record the outcome
 
-Re-run `npx openspec config list` and confirm `new`, `continue`, and
-`verify` are all present in the workflow list. If any of them is still
-missing — **stop the whole init-harness run here**, naming the missing
-workflows, with a clear message explaining that the gates in
-`review-gates.md` are designed around the Expanded lifecycle and will not
-trigger correctly without them.
-
-Key the stop on the missing workflows, **not** on `profile == "core"`. A
-run that keys on the profile string sails straight past the most likely
-failure — a `custom` profile whose selection is incomplete — and installs a
-harness whose first two gates have nowhere to attach.
-
-### 2e — record the outcome
-
-Once the required workflows are confirmed, record what `openspec config
-list` **actually reported** in `.claude/harness.json` in the target repo
-(create the file with just this key if it doesn't exist yet — Step 8 below
-fills in the rest of the manifest around it; never overwrite this key when
-that step runs):
+Record what `openspec config list` **actually reported** in
+`.claude/harness.json` in the target repo (create the file with just this key
+if it doesn't exist yet — Step 8 fills in the rest around it; never
+overwrite this key when that step runs):
 ```json
-{ "openspec": { "profile": "custom", "workflows": ["propose", "explore", "new", "continue", "apply", "update", "ff", "sync", "archive", "bulk-archive", "verify", "onboard"] } }
+{ "openspec": { "profile": "custom", "workflows": ["propose", "explore"] } }
 ```
-The list above is the shape, not the value to copy: write the real
-`profile` and the real `workflows` array this machine reports. Writing an
-idealised list defeats the point — Gate 6 compares this key against live
-config to notice if someone later runs `openspec config reset` or trims the
-selection, and a hardcoded "everything" list makes every such regression
-look like a match.
+Write the real values this machine reports, not this example: Gate 6 compares
+the key against live config to notice a later change.
 
-### 2f — seed `openspec/config.yaml` with this project's context and rules
+### 2e — seed `openspec/config.yaml` with this project's context and rules
 
 `openspec init` left this file at its defaults, which means every change in
 this repo would be drafted by an agent that knows nothing about the project.
@@ -327,7 +306,7 @@ This is the single machine-readable source of truth every other skill
 plugin's `Stop` typecheck hook read instead of re-detecting the stack.
 
 **Read `references/manifest-schema.md` now and follow it** — it holds the
-full key list and what each key means. Merge into the file Step 2e already
+full key list and what each key means. Merge into the file Step 2d already
 started; never overwrite its `openspec` key, only add the rest around it.
 
 Two rules from that file are worth stating here too, because they are the
@@ -390,7 +369,7 @@ Report Step 1b's test-layer lines (and the CI and audit job templates the user a
 
 For a first-time install: summarize what was detected (framework, package
 manager, test runner), confirm OpenSpec is initialized and say whether
-`openspec/config.yaml` (Step 2f) got the user's domain description or only
+`openspec/config.yaml` (Step 2e) got the user's domain description or only
 the technical half — they can still add it later, and knowing it's missing
 is what prompts them to. State the coverage threshold chosen, and list the
 files written — including confirming the native pre-commit and pre-push

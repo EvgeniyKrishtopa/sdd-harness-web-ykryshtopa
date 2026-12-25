@@ -79,17 +79,15 @@ Record for this pass: fixture name, plugin commit/branch under test, date.
    framework, package manager, test runner, build dir, dev server URL.
 3. `.claude/harness.json` exists and its `scripts.*` keys point at real
    `package.json` script names (never invented ones).
-4. `openspec config list` shows `new`/`continue`/`verify` present in the
-   workflow list, and `.claude/harness.json`'s `openspec.workflows` records
-   the list that command actually printed — not an idealised full set.
-5. **Negative test A**: run `openspec config reset`, then re-run
-   `init-harness`. It must stop with a clear message about the missing
-   workflows — not silently continue.
-6. **Negative test B** (the likelier one): leave `profile: custom` but
-   deselect `new` and `verify` in `openspec config profile`. `init-harness`
-   must still stop — a custom profile with an incomplete selection is not
-   good enough, and keying the check on the profile string instead of the
-   workflow list is exactly how this passes when it shouldn't.
+4. `openspec --version` is 2.4 or newer, the project has the skills
+   `openspec`, `openspec-propose` and `openspec-explore` only, and
+   `.claude/harness.json`'s `openspec.workflows` records the list
+   `openspec config list` actually printed.
+5. **Extra workflows**: add `apply` in `openspec config profile`, re-run
+   `init-harness`. It must name the extra one and ask; "leave it" must let
+   the run finish.
+6. **Upgrade from 1.x**: on a repo with `/opsx:*` commands, `init-harness`
+   must show what `openspec update` removes and wait for a yes.
 7. `.claude/docs/git-conventions.md` and `review-gates.md` exist, with the
    coverage threshold and package-manager commands actually filled in (no
    literal `{{PLACEHOLDER}}` text left over).
@@ -282,8 +280,7 @@ a real project with a local stack:
 1. Draft an OpenSpec `design.md` for a toy feature that deliberately mixes
    a UI component with direct persistence/service logic.
 2. Trigger the gate right after `design.md` is done, before specs/tasks are
-   drafted (Expanded profile makes this insertion point exist at all —
-   this is what #44 fixes).
+   drafted (#44).
 3. Confirm it reports the boundary violation as CONFIRMED with a concrete
    fix, not vague style commentary.
 4. Confirm a clean `design.md` produces no pause.

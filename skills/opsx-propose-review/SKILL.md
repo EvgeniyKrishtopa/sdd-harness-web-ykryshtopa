@@ -90,7 +90,7 @@ it ready to implement.
    the human here; this is computed silently, the same way the route
    questions above are.
 3. Run the vendored `openspec` proposal flow (`npx openspec` CLI, or the
-   vendored `openspec-propose-change` skill if this project has one) to
+   vendored `openspec-propose` skill if this project has one) to
    generate the full artifact set: proposal, `design.md`, specs, `tasks.md`.
    As soon as the change's folder exists, write step 2's route verdict as
    the first line of `openspec/changes/<change>/.route` (`short` or `full`),
