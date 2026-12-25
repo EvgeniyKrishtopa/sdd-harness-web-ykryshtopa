@@ -1,6 +1,7 @@
 ---
 name: opsx-update-review
 description: Revises an existing OpenSpec change's planning artifacts and re-runs the relevant review gates to keep them coherent. Use when reworking a change's plan after review feedback or a scope shift.
+effort: high
 ---
 
 Revise an existing OpenSpec change and re-validate it.

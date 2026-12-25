@@ -1,6 +1,7 @@
 ---
 name: architecture-review
 description: Reviews an OpenSpec design.md for architecture risks — boundary violations, mixed concerns, god components/services, circular dependencies, duplicated domain logic, unnecessary global state, and missing or incomplete sequence diagrams for boundary-crossing flows. Use right after a design.md is drafted, before any change touching 2+ layers is implemented. Architecture in already-written code is reviewed by deep-reviewer from the code-review skill, not here.
+effort: high
 ---
 
 Run **Gate 1** of this project's review pipeline: architecture review.

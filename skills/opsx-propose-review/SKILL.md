@@ -1,6 +1,7 @@
 ---
 name: opsx-propose-review
 description: Proposes a new OpenSpec change, generating all artifacts (proposal, design, specs, tasks) in one step, wrapped with the architecture-review and spec-review gates. Use when starting a new feature or change proposal.
+effort: high
 ---
 
 Propose a new OpenSpec change and run it through Gates 1-2 before declaring
