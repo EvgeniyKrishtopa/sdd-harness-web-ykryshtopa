@@ -134,14 +134,14 @@ diff, so nothing else here would re-open checkout on its own.
    match wins:** `design.md`'s Mermaid `sequenceDiagram` for that flow, if found (error branches plus happy path) → those states, overriding the subagent's default; else `ui-plan.md`'s screen row matching the flow's destination screen by screen name (a multi-screen flow consults each row crossed), if found → its states column, overriding the default the same way; else the subagent's own default matrix.
 2. The subagent relays a per-flow PASS/FAIL report, the per-surface UI
    States Matrix (loading/error/empty/offline, syncing/conflict only with
-   background sync, each PASS/FAIL or not-applicable-with-reason, never
-   silent), and a per-surface Keyboard Pass — reachability, focus
+   background sync, each PASS/FAIL, not applicable or not verified, with a
+   reason), and a per-surface Keyboard Pass — reachability, focus
    visibility, tab order, modal focus-trap/Escape, same format, reported
    beside the matrix, not folded into it (`agents/web-qa-manual-tester.md`).
 
 ## This is a must-pass gate with a fix loop, not CONFIRMED/PLAUSIBLE
 
-- **All-PASS** (every flow, state, and keyboard-pass check that applies) → proceed to Gate 4.
+- **All-PASS** (every flow, state, and keyboard-pass check that applies) → proceed to Gate 4, naming each "not verified" state to the human.
 - **Any FAIL**, in a flow, state, or keyboard-pass check → run the
   `debug-loop` skill, scoped to what failed:
   reproduce / isolate (its environment-first check — rule out a third-party
