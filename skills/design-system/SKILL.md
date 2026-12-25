@@ -33,12 +33,19 @@ Look for a components folder, style files, or markup already in the repo.
 
 ## External design tool
 
-Free check: `claude mcp list`, look for a connected server named like Figma or Pencil.
+The user named a tool in this request → that one, no question. Source line
+already starts with `Claude Design` → keep it, no question. Otherwise a free
+check: `claude mcp list`, look for a connected server named like Figma or Pencil.
 
+- **Claude Design** → nothing to connect. Values come from the answers or the
+  code as usual; the Source line starts with `Claude Design — a mockup per
+  change`. From then on `ui-plan` writes a brief for every change that
+  touches the interface and waits for the mockup's link
+  (`skills/ui-plan/references/claude-design.md`).
 - **Connected** → use its values silently, no questions; name the tool in the document's source section.
 - **Not connected, existing doc's Source line not already marked "skipped"**
-  → one `AskUserQuestion`: connect Figma / connect Pencil / skip and write
-  from description. A tool choice gets connection steps *shown*, never run
+  → one `AskUserQuestion`: Claude Design / connect Figma / connect Pencil /
+  skip and write from description. A Figma or Pencil choice gets connection steps *shown*, never run
   — then check again. Still not visible → say a new server usually needs a
   restart, and offer continue now from description, or stop and return
   after restarting.

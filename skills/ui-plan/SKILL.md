@@ -29,22 +29,28 @@ wiring.
    the document is written; never invent tokens, state names, or components.
    The user stopped it → stop here too: no plan, and say that the step stays
    open until the document exists or `designSystem.enabled` is off.
-4. Per screen with a mockup link in the change's own materials and a
-   connected Figma/Pencil server (`claude mcp list`): pull that link's node
-   values silently. No link, or no connected server → proceed from the
-   change's description, mark the value-source column accordingly — ask
-   nothing, a connection question belongs to `design-system`, not here.
-5. Pick each screen's components before writing anything: existing ones by
+4. Pick each screen's components before writing anything: existing ones by
    the document's names, plus at most one new one per screen with a
    one-phrase reason. Every existing name must resolve to the file path
    `docs/design-system.md` gives it — one that doesn't → the document is
    stale (compare its recorded Commit line to the current one): say so,
    invoke `design-system` to refresh it, and pick again. Still unresolved
    after one refresh → stop before writing the table and name it.
+5. Get the mockup's values, by the document's Source line:
+   - **It starts with `Claude Design`** → read `references/claude-design.md`
+     and follow it: a brief for the mockup, a stop until the user sends the
+     finished mockup's link, then a comparison with the spec. A change that
+     only edits texts needs no mockup: "described".
+   - **Anything else** → per screen with a mockup link in the change's own
+     materials and a connected Figma/Pencil server (`claude mcp list`): pull
+     that link's node values silently. No link, or no connected server →
+     proceed from the change's description, mark the value-source column
+     accordingly — ask nothing, a connection question belongs to
+     `design-system`, not here.
 6. Write `openspec/changes/<change>/ui-plan.md`: one row per screen, four
    columns — screen, states (named from `docs/design-system.md`, never
-   invented), the components step 5 picked, value source (the mockup node,
-   or "described").
+   invented), the components step 4 picked, value source (the mockup node or
+   artboard, or "described").
 7. Cross-check against the proposal's acceptance criteria: every criterion
    with a human-visible outcome must land on at least one screen row. One
    missing → name it by requirement ID; don't skip it silently.

@@ -61,7 +61,7 @@ leaves everything else alone. What it does on each version is listed in
 OpenSpec to 2.x and shows what it will remove before removing it.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.13.3"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.14.0"`.
 
 ---
 
@@ -205,7 +205,10 @@ The plugin never writes CI files; at most it prints a job template.
 - **`scaffold.enabled`** — the stub-file step.
 - **`designSystem.enabled`** — the design-system record with a UI plan per
   change. Off by default; on, it is mandatory for every change that touches
-  the UI.
+  the UI. `/design-system` also asks where mockups are made: Figma, Pencil or
+  Claude Design. With Claude Design the plugin writes a brief, waits for the
+  finished mockup's link, compares the mockup with the spec and asks you about
+  every difference. The spec PR opens after that.
 - **`depsAudit`** — `"plain"` or `"script"`, set by the question in
   `init-harness`.
 

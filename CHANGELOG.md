@@ -9,6 +9,24 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.14.0
+
+- Mockups can be made in Claude Design. Choose it in `/design-system`, and
+  for every change that touches the interface `ui-plan` now writes
+  `design-brief.md` (artboards, states, components, values), stops, and waits
+  for the finished mockup's link. It then reads the mockup, shows every
+  difference from the spec, and writes `ui-plan.md` once you have settled
+  them. The spec PR opens only after that.
+- New components take their colors, sizes and fonts from the mockup.
+- The mockup can't be read (artifacts are off, or the canvas is someone
+  else's) → the plugin asks for an exported file. "Go on without a mockup"
+  works too.
+- Figma, Pencil and working from a description: nothing changes.
+
+**Upgrade** — nothing to run. To switch a project that already has
+`docs/design-system.md`, run `/design-system` and name Claude Design. Needs
+`designSystem.enabled`.
+
 ## 0.13.3
 
 - With `designSystem.enabled`, the design system step is mandatory for every
