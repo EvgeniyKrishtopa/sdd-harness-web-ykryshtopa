@@ -25,8 +25,8 @@ read `references/ci-probes.md` before any task that must push failing code.
 ## 1. Determine the parent branch and read the stack manifest
 
 1. `git branch --show-current` — the parent, never `main`/`master` unless
-   `PROGRESS.md`'s `## PR target` points to it. A leftover group branch →
-   **read `references/parent-branch.md`**.
+   `PROGRESS.md`'s `## PR target` points to it. On `main`/`master` otherwise,
+   or on a leftover group branch → **read `references/parent-branch.md`**.
 2. Read `.claude/harness.json` (written by `init-harness`) for
    `packageManager`, `runCmd`, `framework`, `testRunner`, `buildDir`,
    `scripts`, `devServerUrl`, and `coverageThreshold` — every verification
@@ -39,7 +39,7 @@ read `references/ci-probes.md` before any task that must push failing code.
 
 ## 2. Standard OpenSpec selection and context
 
-1. Sync the parent (§3), select the change (explicit name, inferred, or ask via `AskUserQuestion`), then run the spec check in `references/parent-branch.md`.
+1. Sync the parent (§3), select the change (explicit name, inferred, or ask via `AskUserQuestion`), then follow "Where the spec is" in `references/parent-branch.md`. An unmerged spec never holds the code back.
 2. `npx --no-install openspec status --change "<name>" --json` for schema and progress.
 3. `npx --no-install openspec instructions apply --change "<name>" --json` for context files
    and the task list.
@@ -65,6 +65,14 @@ A "group" is a numbered `##` heading in `tasks.md`, not a sub-task. Read the
 `<!-- isolated -->` / `<!-- judgement-heavy -->` marks `spec-review` wrote.
 **An unmarked group counts as judgement-heavy** — never auto-run an
 unclassified group.
+
+**Never ask before creating or switching to a branch this flow names** — do
+it and say so in one line. The only branch question is which one is the
+parent, and only where `references/parent-branch.md` says to ask.
+
+**The spec PR is still open → nothing under `openspec/changes/<change>/` is
+committed on the run's branch**, ticks included: `scripts/spec-files.mjs`
+saves it on the spec branch ("Where the spec is", same file).
 
 ### Requirement-ID markers
 
@@ -390,14 +398,9 @@ implement unattended is reviewed as one unit too, not group-by-group.
 7. **Tasks remain** → clock out in `PROGRESS.md` with the script, never by
    hand (`${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/progress-template.md`):
    ```bash
-   node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/progress.mjs" clock-out \
-     --change '<change-slug>' --branch '<branch of this run>' \
-     --last-commit '<short-hash> — <subject>' --done '<groups done, or none>' \
-     --in-progress '<group, or none>' --blocked '<group/task — reason, or none>' \
-     --next '<step>' --next '<step>' \
-     --clock-in '<start of this session, ISO-8601 UTC>' --clock-out "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+   node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/progress.mjs" clock-out --change '<change-slug>' --branch '<branch of this run>' --last-commit '<short-hash> — <subject>' --done '<groups done, or none>' --in-progress '<group, or none>' --blocked '<group/task — reason, or none>' --clock-in '<start of this session, ISO-8601 UTC>' --next '<step>' --next '<step>'
    ```
-   Single quotes, always (`command-hygiene.md`). One `--next` per remaining step; the script numbers them and drops this
+   Single quotes and one line, always (`command-hygiene.md`). One `--next` per remaining step; the script numbers them and drops this
    change's `## Paused changes` line. Blocked reason = the task's
    `<!-- blocked: ... -->` marker. Re-read the file against `tasks.md`; on a
    mismatch, rerun with corrected values. Never commit it: it is gitignored.

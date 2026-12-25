@@ -165,6 +165,27 @@ else
 fi
 if node "$P" pr-target --file "$T" --parent feature/a --date 2026-10-10 2>/dev/null; then bad "missing --target accepted"; else ok "missing --target fails"; fi
 
+echo "-- 0.13.2: dates default to now, one log line per session --"
+D="$WORK/dates.md"
+node "$P" pause --file "$D" --change c --reason r >/dev/null
+node "$P" pr-target --file "$D" --parent feature/a --target main >/dev/null
+day=$(date -u +%Y-%m-%d)
+has "pause fills in today" "- c — paused $day: r" "$D"
+has "pr-target fills in today" "- feature/a → main — chosen $day" "$D"
+session() { node "$P" clock-out --file "$D" --change x --branch b --last-commit "a — b" --done 1 \
+  --in-progress none --blocked none --clock-in "$1" "${@:2}" >/dev/null; }
+session t1 --clock-out t2; session t1
+if grep -qE '^- Clock-in: t1 — Clock-out: [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$' "$D" \
+   && [ "$(grep -c '^- Clock-in:' "$D")" = 1 ]; then ok "a corrected clock-out replaces its own line"; else bad "session line: $(grep '^- Clock-in' "$D" | tr '\n' '|')"; fi
+session t3
+if [ "$(grep -c '^- Clock-in:' "$D")" = 2 ]; then ok "the next session gets its own line"; else bad "sessions not kept apart"; fi
+
+echo "-- 0.13.2: every call in the skills fits the allow rule --"
+# Claude Code matches the rule only on one line, without \$(...) or "..".
+calls=$(grep -rhE 'node "[^"]*(progress|spec-files)\.mjs"' "$ROOT/skills" --include='*.md' | grep -v 'Bash(node')
+if [ "$(printf '%s\n' "$calls" | grep -c .)" -ge 6 ]; then ok "calls found"; else bad "calls not found"; fi
+if printf '%s\n' "$calls" | grep -E '\\$|\$\(|\.\.|\.mjs"$'; then bad "a call Claude Code would ask about"; else ok "one line, full path, no substitution"; fi
+
 echo
 echo "Passed: $pass  Failed: $fail"
 [ "$fail" -eq 0 ]

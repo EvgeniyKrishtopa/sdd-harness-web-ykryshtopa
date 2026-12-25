@@ -1,9 +1,28 @@
 # §1 — which branch is the parent
 
-Read this when §1 step 1 starts on a branch that looks like a leftover
-group branch, and for §1 step 3 on every run. Both decide where the next
-group is cut and where its PR goes, so both act on facts git or the forge
-can show, never on a guess.
+Read this when §1 step 1 starts on the main branch or on a branch that
+looks like a leftover group branch, and for §1 step 3 and §2 step 1 on every
+run. All of them decide where the next group is cut and where its PR goes, so they act
+on facts git or the forge can show, never on a guess.
+
+## On the main branch (§1 step 1)
+
+`PROGRESS.md`'s `## PR target` points to it → it is the parent, go on.
+Otherwise select the change first (§2 step 1), then look for its branch:
+
+```bash
+git fetch origin
+git branch -a --format='%(refname:short)' --list '*/<change>'
+```
+
+- One branch (`<type>/<change>` and its `origin/` copy are one) →
+  `git checkout <type>/<change>`.
+- None → `git pull --ff-only origin <main>`, then
+  `git checkout -b <type>/<change>` and `git push -u origin <type>/<change>`.
+- Two different branches → ask which one is the parent.
+
+The first two need no question: say in one line which branch you switched to
+or created, and go on.
 
 ## A leftover group branch (§1 step 1)
 
@@ -20,8 +39,8 @@ on the branch:
   archived: report that and stop. A change with no pending tasks left goes
   to §5 with this PR as the run's PR — unless it was a `chore/spec-*` PR,
   which is no run: go on to §2.
-- `OPEN` on a `chore/spec-*` branch → the spec is waiting for its merge.
-  Name the PR and stop.
+- `OPEN` on a `chore/spec-*` branch → its `<baseRefName>` is the parent.
+  Switch to it and go on: an open spec PR stops nothing.
 - Any other state, no PR for the branch, or `forge` `"other"` → stop and
   ask which branch is the real parent.
 
@@ -70,13 +89,12 @@ committed, and something else merged into main since. So:
     ancestor of main;
   - **Keep the parent as it is.**
 
-  Record "main" and "keep" with the script, never by hand. `<this file's
-  folder>` is the folder you read this file from — build the full path
-  from it; a reference file gets no `${...}` substitution, so a plugin-root
-  variable would run `node "/skills/..."` and record nothing:
+  Record "main" and "keep" with the script, never by hand. `<skill folder>`
+  is the folder above the one you read this file from — write its full path,
+  without `..`; a reference file gets no `${...}` substitution, so a
+  plugin-root variable would run `node "/skills/..."` and record nothing:
   ```bash
-  node "<this file's folder>/../scripts/progress.mjs" pr-target \
-    --parent "<parent>" --target "<chosen branch>" --date "$(date -u +%Y-%m-%d)"
+  node "<skill folder>/scripts/progress.mjs" pr-target --parent '<parent>' --target '<chosen branch>'
   ```
   "Catch up" records nothing: run the check again afterwards — it prints
   `0`, and the flow goes on from the parent.
@@ -91,24 +109,52 @@ squash- or rebase-merged into main has new commit hashes there, so git
 cannot tell it is merged and the check stays silent: the run goes on from
 the parent, as before 0.12.0.
 
-## The spec is on the parent (§2 step 1)
+## Where the spec is (§2 step 1)
 
-Code starts only after the change's spec PR has merged. On the parent, synced:
-
-```bash
-node "<this file's folder>/../scripts/spec-merged.mjs" "<change>"
-```
-
-Build the path from the folder you read this file from. Non-zero → stop and
-show its line. No spec PR open for the change yet → open one:
-`../../opsx-propose-review/references/spec-pr.md`. Do not cut a code branch.
-
-Zero → make sure no revision is waiting. `forge` `"github"` or missing →
+The spec and the code go in separate PRs, both into the parent. The code
+never waits for the spec's merge, either PR may merge first, and the code PR
+never carries the spec's files. On the synced parent, look for a spec PR of
+this change that is still open:
 
 ```bash
-gh pr list --state open --limit 200 --json headRefName,url \
-  --jq '.[] | select(.headRefName | test("^chore/spec-<change>(--[0-9]+)?$")) | .url'
+gh pr list --state open --limit 200 --json number,headRefName \
+  --jq '.[] | select(.headRefName | test("^chore/spec-<change>(--[0-9]+)?$")) | "\(.number) \(.headRefName)"'
 ```
 
-Any line → name the PR and stop: neither code nor archive until it merges.
-`forge` `"other"` → ask the user whether a spec PR is open.
+- **None** → the spec is on the parent. Ticks in `tasks.md` are committed
+  with the code, as `SKILL.md` says.
+- **One** (several → the highest revision) → take the spec from its branch,
+  before anything reads it; see below.
+- **None, but the spec isn't on the parent or has uncommitted edits** (ticks
+  and `blocked`/`deferred` markers don't count) → open the spec PR first, per
+  `../../opsx-propose-review/references/spec-pr.md`, then take it.
+
+`forge` `"other"`, or `gh` fails → the spec is on the parent → as with none;
+it isn't → take it from the change's `chore/spec-*` branch.
+
+### A run with the spec taken from its branch
+
+`<skill folder>` as in "A parent already in the main branch" above; each call
+on one line:
+
+```bash
+node "<skill folder>/scripts/spec-files.mjs" take --change '<change>' --branch '<spec branch>'
+node "<skill folder>/scripts/spec-files.mjs" save --change '<change>' --message '<commit message>'
+node "<skill folder>/scripts/spec-files.mjs" drop --change '<change>'
+```
+
+1. `take` puts `openspec/changes/<change>/` on disk, uncommitted. Then go on
+   as usual: cut the run's branch from the parent, read, implement.
+2. Never stage that folder on the run's branch. Wherever a skill commits a
+   file in it (a group's ticks, a `blocked` marker, a debug record, a
+   scaffold map), commit the other files as usual and run `save` for the
+   folder: it commits on the spec branch, and you stay where you are.
+3. Before the run's PR opens, run the `gh pr list` above again:
+   - still open → `git push origin <spec branch>`;
+   - merged meanwhile → `drop --change '<change>' --unsaved`,
+     `git fetch origin`, `git merge --no-edit origin/<parent>`, then make this
+     run's edits again (its ticks and markers) and commit them with the code.
+4. `drop` is the run's last step, also when it stops early (`save` and the
+   push first): files left behind would block the next sync of the parent.
+
+Exit 1 → the printed line says why; fix that, never copy the files by hand.

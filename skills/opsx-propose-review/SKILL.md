@@ -39,9 +39,8 @@ it ready to implement.
         `PROGRESS.md`'s `## Paused changes` section with the script, never
         by hand (it creates the section if needed;
         `${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/progress-template.md`):
-        `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/progress.mjs"
-        pause --change "<slug>" --date "$(date -u +%Y-%m-%d)" --reason '<one
-        line>'`. That makes it visible to anyone reading the file. This
+        `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/progress.mjs" pause --change '<slug>' --reason '<one line>'`,
+        on one line. That makes it visible to anyone reading the file. This
         is a *different* change than whatever `PROGRESS.md`'s own
         `Current change`/`Status` sections describe — never write it into
         the `Blocked:` line there, which is `opsx-apply-git`'s and scoped to
@@ -140,6 +139,6 @@ it ready to implement.
 11. On a clean pass (or PLAUSIBLE-only), report: change name, artifact
     summary, the route this change took (`short`/`full`), task-group
     classification table, where the test plan was written, whether
-    `ui-plan.md` was written, the spec PR, and the next skill to run once
-    that PR has merged — `.scaffold` was `yes` → `opsx-scaffold`; `no` (or
+    `ui-plan.md` was written, the spec PR, and the next skill to run (it
+    doesn't wait for that PR's merge) — `.scaffold` was `yes` → `opsx-scaffold`; `no` (or
     the file was missing) → `opsx-apply-git`.

@@ -28,11 +28,12 @@ neighboring step, that step is scoped wrong.
    hasn't turned the stage on, name `opsx-apply-git` as the next skill, and
    stop. An unconfigured or disabled repo never gets this stage sprung on it
    unannounced, regardless of what any individual change's own marker says.
-2. Stub files are code, so the spec merges first: on the change's parent
-   branch, synced, run the check in
-   `${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/references/parent-branch.md`,
-   "The spec is on the parent". It stops → stop here too. Unsynced, the
-   change's folder may be missing and its marker would read as `no`.
+2. Stub files are code, so they never go in the spec PR. On the change's
+   parent branch, synced, follow "Where the spec is" in
+   `${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/references/parent-branch.md`.
+   Skipped, the change's folder may be missing and its marker would read as
+   `no`. The spec was taken from its branch → step 11 saves the map there, and
+   `drop` is this stage's last step, the `no` below included.
    Then read `openspec/changes/<change>/.scaffold`. First line `no` → say in one
    line that this change doesn't need a scaffold, name `opsx-apply-git` as
    the next skill, and stop. File missing entirely (an older change, or a
@@ -61,8 +62,8 @@ neighboring step, that step is scoped wrong.
    shown again after each change. Ask nothing about the architecture here —
    see "What this stage does not do" above.
 6. Once approved, cut `feature/<change>-scaffold` off the change's parent
-   branch, then create the files. Content rules: "What a scaffold is",
-   below.
+   branch (no second question for the branch), then create the files. Content
+   rules: "What a scaffold is", below.
 7. Run typecheck and lint using `scripts.typecheck` and `scripts.lint` from
    the manifest. A failure gets fixed in the scaffold, never waved off by
    loosening the check. The project's existing test suite must stay green —

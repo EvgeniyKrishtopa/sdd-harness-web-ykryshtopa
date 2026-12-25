@@ -284,16 +284,20 @@ a real project with a local stack:
    fix, not vague style commentary.
 4. Confirm a clean `design.md` produces no pause.
 
-## Spec PR before code
+## Spec and code in separate PRs
 
 1. Run `opsx-propose-review`: it must end with a `chore/spec-<change>` PR
    into the parent that holds no source files.
-2. Run `opsx-apply-git` before merging it: it must stop without cutting a
-   branch. After the merge it must go on. The report of step 1 must name
+2. Run `opsx-apply-git` before merging it: it must start at once, and its PR
+   must go into the parent with no file under `openspec/changes/`. The ticks
+   must be in the spec PR. Merge either PR first: the other must not conflict.
+   A run after both merged commits its ticks with the code. The report of
+   step 1 must name
    `opsx-scaffold` as the next skill when the change needs a scaffold.
 3. After the code PR merged, change a requirement with `opsx-update-review`:
    done tasks stay ticked, a new group appears, and the spec goes out alone.
-   `opsx-apply-git` must neither code nor archive while that PR is open.
+   `opsx-apply-git` must see that group and code it while the PR is open, but
+   not archive.
 
 ## 4. Gate 2 — spec-review
 

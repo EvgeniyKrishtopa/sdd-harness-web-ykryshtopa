@@ -49,9 +49,9 @@ Revise an existing OpenSpec change and re-validate it.
    Revision touched neither → leave the file alone.
 7. Read `.scaffold`'s first line for the report, then put the revision in a
    spec PR: read `${CLAUDE_PLUGIN_ROOT}/skills/opsx-propose-review/references/spec-pr.md`
-   and follow it. The reworked code follows in its own PR after the merge.
+   and follow it. The reworked code follows in its own PR.
 8. Report what changed, the gates re-run, whether the test plan was
-   rebuilt, the spec PR, and the next skill once it has merged —
+   rebuilt, the spec PR, and the next skill, which doesn't wait for its merge —
    `.scaffold` was `yes` → `opsx-scaffold`, otherwise `opsx-apply-git` — or that the change needs
    another round.
 
