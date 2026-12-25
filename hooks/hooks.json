@@ -7,21 +7,21 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git commit:*)",
+            "if": "Bash(git *)",
             "statusMessage": "Checking staged diff for secrets, size, and protected-branch commits...",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/git-guard.sh\" commit || printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"sdd-harness: hooks/git-guard.sh did not run; confirm this git commit yourself.\"}}'"
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/git-guard.sh\" commit || printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"sdd-harness: hooks/git-guard.sh did not run; confirm this git command yourself.\"}}'"
           },
           {
             "type": "command",
-            "if": "Bash(git merge:*)",
+            "if": "Bash(git *)",
             "statusMessage": "Checking merge target branch...",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/git-guard.sh\" merge || printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"sdd-harness: hooks/git-guard.sh did not run; confirm this git merge yourself.\"}}'"
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/git-guard.sh\" merge || printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"sdd-harness: hooks/git-guard.sh did not run; confirm this git command yourself.\"}}'"
           },
           {
             "type": "command",
-            "if": "Bash(git push:*)",
+            "if": "Bash(git *)",
             "statusMessage": "Checking push target and flags...",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/git-guard.sh\" push || printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"sdd-harness: hooks/git-guard.sh did not run; confirm this git push yourself.\"}}'"
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/git-guard.sh\" push || printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"sdd-harness: hooks/git-guard.sh did not run; confirm this git command yourself.\"}}'"
           },
           {
             "type": "command",
@@ -37,7 +37,7 @@
           {
             "type": "command",
             "statusMessage": "Checking .claudeignore...",
-            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; if command -v jq >/dev/null 2>&1; then f=$(jq -r '.tool_input.file_path // .tool_input.path // empty'); elif command -v python3 >/dev/null 2>&1; then f=$(python3 -c 'import json,sys;d=json.load(sys.stdin);ti=d.get(\"tool_input\",{});print(ti.get(\"file_path\") or ti.get(\"path\") or \"\")'); elif command -v node >/dev/null 2>&1; then f=$(node -e 'let s=\"\";process.stdin.on(\"data\",c=>s+=c);process.stdin.on(\"end\",()=>{let j={};try{j=JSON.parse(s)}catch(e){}const ti=j.tool_input||{};process.stdout.write(ti.file_path||ti.path||\"\")})'); else f=\"\"; fi; if [ -z \"$f\" ] || [ ! -f .claudeignore ]; then exit 0; fi; rel=\"$f\"; case \"$rel\" in /*) rel=\"${rel#$PWD/}\";; esac; while IFS= read -r pat; do pat=$(printf '%s' \"$pat\" | tr -d '\\r'); case \"$pat\" in ''|'#'*) continue;; esac; case \"$rel\" in $pat|$pat/*|*/$pat|*/$pat/*) printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Blocked by .claudeignore pattern: %s\"}}' \"$pat\"; exit 0;; esac; done < .claudeignore; exit 0"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; if command -v jq >/dev/null 2>&1; then f=$(jq -r '.tool_input.file_path // .tool_input.path // empty'); elif command -v python3 >/dev/null 2>&1; then f=$(python3 -c 'import json,sys;d=json.load(sys.stdin);ti=d.get(\"tool_input\",{});print(ti.get(\"file_path\") or ti.get(\"path\") or \"\")'); elif command -v node >/dev/null 2>&1; then f=$(node -e 'let s=\"\";process.stdin.on(\"data\",c=>s+=c);process.stdin.on(\"end\",()=>{let j={};try{j=JSON.parse(s)}catch(e){}const ti=j.tool_input||{};process.stdout.write(ti.file_path||ti.path||\"\")})'); else f=\"\"; fi; if [ -z \"$f\" ] || [ ! -f .claudeignore ]; then exit 0; fi; rel=\"$f\"; case \"$rel\" in /*) rel=\"${rel#\"$PWD\"/}\";; esac; while IFS= read -r pat || [ -n \"$pat\" ]; do pat=$(printf '%s' \"$pat\" | tr -d '\\r'); pat=${pat#/}; pat=${pat%/}; case \"$pat\" in ''|'#'*) continue;; esac; case \"$rel\" in $pat|$pat/*|*/$pat|*/$pat/*) printf '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Blocked by .claudeignore pattern: %s\"}}' \"$(printf '%s' \"$pat\" | tr -d '\"\\\\')\"; exit 0;; esac; done < .claudeignore; exit 0"
           }
         ]
       }
