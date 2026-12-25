@@ -28,7 +28,12 @@ neighboring step, that step is scoped wrong.
    hasn't turned the stage on, name `opsx-apply-git` as the next skill, and
    stop. An unconfigured or disabled repo never gets this stage sprung on it
    unannounced, regardless of what any individual change's own marker says.
-2. Read `openspec/changes/<change>/.scaffold`. First line `no` → say in one
+2. Stub files are code, so the spec merges first: on the change's parent
+   branch, synced, run the check in
+   `${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/references/parent-branch.md`,
+   "The spec is on the parent". It stops → stop here too. Unsynced, the
+   change's folder may be missing and its marker would read as `no`.
+   Then read `openspec/changes/<change>/.scaffold`. First line `no` → say in one
    line that this change doesn't need a scaffold, name `opsx-apply-git` as
    the next skill, and stop. File missing entirely (an older change, or a
    repo still on a plugin version before this one) → treat it as `no`.

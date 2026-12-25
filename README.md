@@ -98,7 +98,9 @@ you're missing (`react-hooks`, `jsx-a11y`, `@typescript-eslint`,
 (`short` or `full` route), drafts the artifacts, then runs the architecture
 review, the ambiguity sweep (full route), the spec review and the test plan.
 You end with every ambiguity resolved or deferred with an owner, and every
-acceptance criterion mapped to a planned test.
+acceptance criterion mapped to a planned test. The spec then goes out in its
+own PR; code starts after you merge it. To change something later, even after
+it is built, run `/opsx-update-review`: again a spec PR first, then a code PR.
 
 **2. `/opsx-scaffold`** — only for a change that adds a module or a new
 boundary (and `scaffold.enabled`). It turns the approved design into typed

@@ -16,7 +16,15 @@ validated (each gate's outcome), and remaining risks.
 Commit once per numbered group in `tasks.md`. One group = one branch = one
 session boundary for `opsx-apply-git`. This explicitly overrides the general
 "never commit without being asked" default, but only at group/archive
-boundaries and at the end of a chore run — nowhere else.
+boundaries, for the spec PR below, and at the end of a chore run — nowhere
+else.
+
+## Spec and code in separate PRs
+
+A change's spec goes in its own `chore/spec-<change>` PR into the parent
+branch. Code is written only after it merges. A requirement that changes
+later, even after the code is built, gets another spec PR, and the reworked
+code its own.
 
 ## Small tasks outside OpenSpec
 

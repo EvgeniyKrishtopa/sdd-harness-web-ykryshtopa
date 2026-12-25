@@ -10,6 +10,17 @@ Revise an existing OpenSpec change and re-validate it.
 
 1. Identify the change (explicit name, or infer from conversation — confirm
    with the user which change if ambiguous, via `AskUserQuestion`).
+   Then pick the branch to revise on:
+   - its spec PR is still open → that `chore/spec-<change>` branch;
+   - otherwise → the synced parent branch. A code PR of this change still
+     open → ask the user to merge or close it first;
+   - the change is archived → stop: propose a new one with
+     `opsx-propose-review`.
+
+   **Something already built is changing** (`tasks.md` has ticked boxes) →
+   never untick or reword a done task in step 2. Add a new unchecked group,
+   `## <next number>. Rework: <what>`: without it `opsx-apply-git` has
+   nothing to implement.
 2. Apply the requested revision to the relevant artifact(s)
    (`proposal.md`/`design.md`/specs/`tasks.md`).
 3. Re-run whichever gates the revision touches, in this order — same as
@@ -36,9 +47,12 @@ Revise an existing OpenSpec change and re-validate it.
    computed against the previous plan sends a change that now needs a
    scaffold straight past the stage; nothing downstream recomputes it.
    Revision touched neither → leave the file alone.
-7. Report what changed, the gates re-run, whether the test plan was
-   rebuilt, and the next skill — `.scaffold` first line `yes` →
-   `opsx-scaffold`, otherwise `opsx-apply-git` — or that the change needs
+7. Read `.scaffold`'s first line for the report, then put the revision in a
+   spec PR: read `${CLAUDE_PLUGIN_ROOT}/skills/opsx-propose-review/references/spec-pr.md`
+   and follow it. The reworked code follows in its own PR after the merge.
+8. Report what changed, the gates re-run, whether the test plan was
+   rebuilt, the spec PR, and the next skill once it has merged —
+   `.scaffold` was `yes` → `opsx-scaffold`, otherwise `opsx-apply-git` — or that the change needs
    another round.
 
 ## Called from `debug-loop`

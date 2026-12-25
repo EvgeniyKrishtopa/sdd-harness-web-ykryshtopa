@@ -157,10 +157,14 @@ actually missing. Concretely:
   2.4, raise the devDependency to `^2.4.2` (Node >= 22.20.0), run Step 2c,
   then `npx openspec update --dry-run` and show what it will remove — the
   `/opsx:*` commands and deselected skills. After the user agrees, run
-  `npx openspec update`; if asked where skills live, keep them in the
-  project. Rewrite the manifest's `openspec` key (Step 2d).
+  `npx openspec update`. Run by an agent it doesn't ask where skills live
+  and records nothing, so add `skillsScope: project` to
+  `openspec/config.yaml` if the key is missing. Rewrite the manifest's `openspec` key (Step 2d).
 - **Leave the global OpenSpec config alone** when it already lists `propose`
   and `explore` only — do not re-prompt.
+- **Spec and code in separate PRs** (0.13.0): add the template's section
+  of that name to `.claude/docs/git-conventions.md` if it is missing, and the
+  spec PR to the sentence listing where an agent may commit.
 - **Walk the inventory above** and apply each row's merge rule: create what
   is absent, append what is missing from what exists, and never overwrite a
   file the user may have edited without showing them the diff first. This is

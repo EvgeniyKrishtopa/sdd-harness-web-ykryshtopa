@@ -22,7 +22,10 @@ it ready to implement.
    yet; skip straight to step 1, which stops and tells the user to run
    `init-harness` first. Only once it exists, run `npx openspec list` (or,
    if unavailable, list `openspec/changes/*/` directories and exclude
-   `archive/`) to check for a change already proposed but not yet archived:
+   `archive/`) to check for a change already proposed but not yet archived.
+   A spec still in review is not in the working tree: an open
+   `chore/spec-<change>` PR (`gh pr list`, unless `forge` is `"other"`)
+   counts as one too:
    - **None found** → continue silently to step 1. Asking on every clean
      proposal would just be noise.
    - **The command itself errors** (not "no changes" — a real failure:
@@ -131,10 +134,12 @@ it ready to implement.
    one line and creates nothing when the change has no user-facing surface. A
    change that touches the interface gets
    `openspec/changes/<change>/ui-plan.md`; nothing here pauses this flow.
-10. On a clean pass (or PLAUSIBLE-only), report: change name, artifact
+10. Read `openspec/changes/<change>/.scaffold`'s first line for the report,
+    then **open the spec PR** — read `references/spec-pr.md` and follow it.
+    The order matters: that file leaves the working tree with the branch.
+11. On a clean pass (or PLAUSIBLE-only), report: change name, artifact
     summary, the route this change took (`short`/`full`), task-group
     classification table, where the test plan was written, whether
-    `ui-plan.md` was written, and the next skill to run — read
-    `openspec/changes/<change>/.scaffold`'s first line: `yes` →
-    `opsx-scaffold`; `no` (or the file is missing) → `opsx-apply-git`, as
-    before.
+    `ui-plan.md` was written, the spec PR, and the next skill to run once
+    that PR has merged — `.scaffold` was `yes` → `opsx-scaffold`; `no` (or
+    the file was missing) → `opsx-apply-git`.
