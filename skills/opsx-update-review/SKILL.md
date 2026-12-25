@@ -40,6 +40,11 @@ Revise an existing OpenSpec change and re-validate it.
    the coverage floor, so a stale row quietly certifies a criterion nobody
    tests. Leave the plan alone when the revision touched neither the
    criteria nor the requirement identifiers.
+
+   The revision touches the interface and `designSystem.enabled` is on →
+   re-run **`ui-plan`** too, mandatory as in `opsx-propose-review`'s step 9:
+   no spec PR without a current `ui-plan.md`, and none while its
+   `design-brief.md` starts with `Mockup: waiting`.
 6. If the revision changed whether the change adds a new module or opens a
    new boundary crossing, recompute `openspec/changes/<change>/.scaffold`
    the same way `opsx-propose-review`'s step 2 does — same two observable

@@ -9,6 +9,39 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.14.0
+
+- Mockups can be made in Claude Design. Choose it in `/design-system`, and
+  for every change that touches the interface `ui-plan` now writes
+  `design-brief.md` (artboards, states, components, values), stops, and waits
+  for the finished mockup's link. It then reads the mockup, shows every
+  difference from the spec, and writes `ui-plan.md` once you have settled
+  them. The spec PR opens only after that.
+- New components take their colors, sizes and fonts from the mockup.
+- The mockup can't be read (artifacts are off, or the canvas is someone
+  else's) → the plugin asks for an exported file. "Go on without a mockup"
+  works too.
+- Figma, Pencil and working from a description: nothing changes.
+
+**Upgrade** — nothing to run. To switch a project that already has
+`docs/design-system.md`, run `/design-system` and name Claude Design. Needs
+`designSystem.enabled`.
+
+## 0.13.3
+
+- With `designSystem.enabled`, the design system step is mandatory for every
+  change that touches the interface. `opsx-propose-review` used to go on
+  without a UI plan when `docs/design-system.md` was missing. Now `ui-plan`
+  runs `design-system` itself when the document is missing or stale, and no
+  spec PR opens without `ui-plan.md`. `opsx-update-review` re-runs the plan
+  when a revision touches the interface; `opsx-scaffold` and `opsx-apply-git`
+  write no component code without it.
+- Off, or a change with no interface: nothing changes.
+
+**Upgrade** — run `init-harness`: it shows the new wording of
+`.claude/docs/review-gates.md`. A change already in progress gets its UI plan
+before its next component is written.
+
 ## 0.13.2
 
 - Components no longer get `implements FR-1 of <change>` comments. The

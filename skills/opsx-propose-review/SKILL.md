@@ -34,7 +34,9 @@ it ready to implement.
    - **One or more found** → name the change(s) and ask via
      `AskUserQuestion`, offering three options — none of them a hard block:
      1. **Continue the existing change** — stop this flow here and point the
-        user at `opsx-apply-git` for it instead.
+        user at `opsx-apply-git` for it instead. Its `design-brief.md`
+        starts with `Mockup: waiting` → it has no spec PR yet: point them at
+        `ui-plan` with the finished mockup's link.
      2. **Pause it explicitly, with a reason** — add a line for it under
         `PROGRESS.md`'s `## Paused changes` section with the script, never
         by hand (it creates the section if needed;
@@ -127,18 +129,24 @@ it ready to implement.
    plan. Skip it only if the change already carries one — re-running
    `test-plan` for a revised change is `opsx-update-review`'s job, not this
    skill's.
-9. Once the test plan is written, invoke the **`ui-plan`** skill against the
-   change. It gates and scopes itself — reads `designSystem` in
-   `.claude/harness.json` and stops with one line when disabled, and reports
-   one line and creates nothing when the change has no user-facing surface. A
-   change that touches the interface gets
-   `openspec/changes/<change>/ui-plan.md`; nothing here pauses this flow.
+9. **Design system step.** Once the test plan is written, invoke the
+   **`ui-plan`** skill against the change, on both routes. With
+   `designSystem.enabled` in `.claude/harness.json` and a change that touches
+   the interface the step is mandatory: `ui-plan` runs `design-system` itself
+   when `docs/design-system.md` is missing or stale, and
+   `openspec/changes/<change>/ui-plan.md` must exist before step 10. It
+   doesn't → stop, say what is missing, open no spec PR. Disabled, or no
+   user-facing surface → one line, and go on.
+
+   With Claude Design as the project's mockup tool `ui-plan` writes a brief
+   and ends the turn. That is a wait, not a failure: when the user sends the
+   link, finish `ui-plan`, then go on to step 10.
 10. Read `openspec/changes/<change>/.scaffold`'s first line for the report,
     then **open the spec PR** — read `references/spec-pr.md` and follow it.
     The order matters: that file leaves the working tree with the branch.
 11. On a clean pass (or PLAUSIBLE-only), report: change name, artifact
     summary, the route this change took (`short`/`full`), task-group
     classification table, where the test plan was written, whether
-    `ui-plan.md` was written, the spec PR, and the next skill to run (it
+    `ui-plan.md` was written and from which mockup, the spec PR, and the next skill to run (it
     doesn't wait for that PR's merge) — `.scaffold` was `yes` → `opsx-scaffold`; `no` (or
     the file was missing) → `opsx-apply-git`.

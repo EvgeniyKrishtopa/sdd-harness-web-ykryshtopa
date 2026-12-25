@@ -61,7 +61,7 @@ leaves everything else alone. What it does on each version is listed in
 OpenSpec to 2.x and shows what it will remove before removing it.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.13.2"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.14.0"`.
 
 ---
 
@@ -98,7 +98,9 @@ you're missing (`react-hooks`, `jsx-a11y`, `@typescript-eslint`,
 (`short` or `full` route), drafts the artifacts, then runs the architecture
 review, the ambiguity sweep (full route), the spec review and the test plan.
 You end with every ambiguity resolved or deferred with an owner, and every
-acceptance criterion mapped to a planned test. The spec then goes out in its
+acceptance criterion mapped to a planned test. With `designSystem.enabled`, a
+change that touches the UI also gets a UI plan, and the design record behind
+it if there is none yet; without them the spec doesn't go out. The spec then goes out in its
 own PR, the code in another. The code doesn't wait for the spec's merge, and
 its PR never lists the spec's files, only ticks in `tasks.md` once the spec is
 merged. To change something later, even after it is built, run
@@ -200,8 +202,13 @@ The plugin never writes CI files; at most it prints a job template.
   skip the code review. Scripts and HTML never do.
 - **`makerChecker.enabled`** — a separate agent writes each group's tests
   before the code exists, and the code may not edit them. Off by default.
-- **`scaffold.enabled`**, **`designSystem.enabled`** — the stub-file step and
-  the design-system record with per-change UI plans.
+- **`scaffold.enabled`** — the stub-file step.
+- **`designSystem.enabled`** — the design-system record with a UI plan per
+  change. Off by default; on, it is mandatory for every change that touches
+  the UI. `/design-system` also asks where mockups are made: Figma, Pencil or
+  Claude Design. With Claude Design the plugin writes a brief, waits for the
+  finished mockup's link, compares the mockup with the spec and asks you about
+  every difference. The spec PR opens after that.
 - **`depsAudit`** — `"plain"` or `"script"`, set by the question in
   `init-harness`.
 

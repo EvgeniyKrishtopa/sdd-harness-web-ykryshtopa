@@ -25,7 +25,8 @@ The one the change's code PRs go into:
    keeps it apart from a change whose own name ends in a number. Uncommitted
    spec files come along.
 2. Stage the spec by explicit paths: `openspec/changes/<change>/`, a decision
-   record written for this change, and this change's new files under
+   record written for this change, `docs/design-system.md` if this change
+   wrote or refreshed it, and this change's new files under
    `.claude/harness-log/`. No source or test files.
 3. Commit `docs(<change>): spec` with what changed and the reviews' outcomes,
    then `git push -u origin <branch>`.

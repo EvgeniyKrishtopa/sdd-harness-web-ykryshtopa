@@ -235,7 +235,8 @@ Merge into the file Step 2d already started (it may already contain just the
 - `designSystem` (added 0.10.0) — a single `enabled` toggle for the
   `design-system` skill: writing `docs/design-system.md`, the project-level
   design record `ui-plan` and the scaffold stage are meant to read instead of
-  each guessing UI details on their own. Unlike `scaffold` above, seed this
+  each guessing UI details on their own. On, it makes the design system step
+  mandatory for every change that touches the interface (0.13.3). Unlike `scaffold` above, seed this
   `{"enabled": false}` on every `init-harness` run, first-time or upgrade
   alike — never `true` — and leave it `false` until the user turns it on
   themselves. The reason this one stays off even on a fresh install where

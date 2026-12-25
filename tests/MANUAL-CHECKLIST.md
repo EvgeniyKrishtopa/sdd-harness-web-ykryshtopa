@@ -299,6 +299,42 @@ a real project with a local stack:
    `opsx-apply-git` must see that group and code it while the PR is open, but
    not archive.
 
+## Design system step
+
+With `designSystem.enabled: true` in the toy project:
+
+1. No `docs/design-system.md`, a change that adds a screen:
+   `opsx-propose-review` must run `design-system`, then write `ui-plan.md`,
+   and the spec PR must hold both files.
+2. The same change, the `design-system` questions refused: it must stop with
+   no spec PR.
+3. A second change with the document in place: it must only read it.
+4. A change with no interface: one line, no `ui-plan.md`, the PR opens.
+5. Delete `ui-plan.md` before `opsx-apply-git`: it must be written before any
+   component code and stay out of the code PR.
+
+With `enabled: false`, step 1's change must go through without either file.
+
+### Claude Design
+
+Signed in with `/login`, artifacts on:
+
+1. `design-system` on a project with no document, answer "Claude Design": the
+   Source line must start with `Claude Design — a mockup per change`.
+2. `opsx-propose-review` for a change that adds a screen: it must write
+   `design-brief.md` with `Mockup: waiting` first, and stop with no
+   `ui-plan.md` and no spec PR.
+3. Make the mockup from the brief, add a button the spec doesn't have, drop
+   one state, send the link: both must be listed and asked about, nothing
+   edited before the answer.
+4. After the answers: `ui-plan.md` with links to the artboards,
+   `Mockup: <link>` in the brief, then the spec PR with both files.
+5. Step 2 again, then close the session and run `ui-plan` with the change and
+   the link in a new one: it must read the mockup, not rewrite the brief, and
+   open the spec PR.
+6. A link to someone else's canvas: it must ask for an exported file.
+7. A change that only edits texts: no brief, no wait.
+
 ## 4. Gate 2 — spec-review
 
 1. Run it on the full artifact set (proposal, design, specs, tasks) for the

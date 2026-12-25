@@ -54,6 +54,10 @@ in the document instead of inventing one.
 
 <!-- Machine source: which tool (Figma / Pencil) and, ideally, the file or
      project it read from.
+     Claude Design: the line starts with `Claude Design — a mockup per
+     change`, then where the values above came from (the answers, the code).
+     ui-plan looks for that beginning; to stop using Claude Design, replace
+     the line.
      Non-machine because no tool is connected and the user chose to skip:
      write the Source line exactly as `non-machine — skipped connecting a
      tool` — this exact string is the marker a later run checks for, to

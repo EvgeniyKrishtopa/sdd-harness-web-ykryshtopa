@@ -1,11 +1,12 @@
 ---
 name: design-system
-description: Writes docs/design-system.md — the project's one design record (basis, design tokens, UI primitives, state names, source) that ui-plan and the scaffold stage read instead of each guessing UI details on their own. Two entry modes chosen automatically — a short Q&A on an empty project, or extraction from an already-written UI on one that has it. Off by default; needs designSystem.enabled in .claude/harness.json. Manual, once per project and again after a notable UI change — never runs on its own from a feature flow. Use for "design system for this project", "set up the design system", "extract the design system from the code", or in Russian "дизайн-система проекта", "собери дизайн-систему", "вытащи дизайн-систему из кода".
+description: Writes docs/design-system.md — the project's one design record (basis, design tokens, UI primitives, state names, source) that ui-plan and the scaffold stage read instead of each guessing UI details on their own. Two entry modes chosen automatically — a short Q&A on an empty project, or extraction from an already-written UI on one that has it. Off by default; needs designSystem.enabled in .claude/harness.json. Once per project and again after a notable UI change, by hand or called by ui-plan when a change touches the UI and the document is missing or stale. Use for "design system for this project", "set up the design system", "extract the design system from the code", or in Russian "дизайн-система проекта", "собери дизайн-систему", "вытащи дизайн-систему из кода".
 ---
 
 Write the one document later UI-aware steps (`ui-plan`, once it exists; the
-scaffold stage) read instead of guessing UI details per feature — they stop
-and point here when it's missing rather than doing this work themselves.
+scaffold stage) read instead of guessing UI details per feature. `ui-plan`
+calls this skill when a change touches the interface and the document is
+missing or stale; a current document is only read, never rewritten.
 Gate: read `designSystem` in `.claude/harness.json` first — manifest
 missing, key missing, or `enabled: false` → one line saying so, then stop.
 
@@ -32,12 +33,19 @@ Look for a components folder, style files, or markup already in the repo.
 
 ## External design tool
 
-Free check: `claude mcp list`, look for a connected server named like Figma or Pencil.
+The user named a tool in this request → that one, no question. Source line
+already starts with `Claude Design` → keep it, no question. Otherwise a free
+check: `claude mcp list`, look for a connected server named like Figma or Pencil.
 
+- **Claude Design** → nothing to connect. Values come from the answers or the
+  code as usual; the Source line starts with `Claude Design — a mockup per
+  change`. From then on `ui-plan` writes a brief for every change that
+  touches the interface and waits for the mockup's link
+  (`skills/ui-plan/references/claude-design.md`).
 - **Connected** → use its values silently, no questions; name the tool in the document's source section.
 - **Not connected, existing doc's Source line not already marked "skipped"**
-  → one `AskUserQuestion`: connect Figma / connect Pencil / skip and write
-  from description. A tool choice gets connection steps *shown*, never run
+  → one `AskUserQuestion`: Claude Design / connect Figma / connect Pencil /
+  skip and write from description. A Figma or Pencil choice gets connection steps *shown*, never run
   — then check again. Still not visible → say a new server usually needs a
   restart, and offer continue now from description, or stop and return
   after restarting.
@@ -49,5 +57,5 @@ Free check: `claude mcp list`, look for a connected server named like Figma or P
 ## Never
 
 Draw mockups, write stylesheets or tokens into code (records decisions;
-values come from the library or the tool), fix a discrepancy it finds, run
-itself from a feature's flow, or impose a house style of its own.
+values come from the library or the tool), fix a discrepancy it finds, or
+impose a house style of its own.
