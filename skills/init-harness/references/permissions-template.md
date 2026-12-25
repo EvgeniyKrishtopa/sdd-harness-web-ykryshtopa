@@ -43,6 +43,7 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
       "Bash(git commit:*)",
       "Bash(git merge:*)",
       "Bash(git checkout *)",
+      "Bash(git switch:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git fetch:*)",
@@ -56,6 +57,8 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
       "Bash(gh pr create:*)",
       "Bash(gh pr view:*)",
       "Bash(gh pr list:*)",
+      "Bash(node \"/*/opsx-apply-git/scripts/progress.mjs\" *)",
+      "Bash(node \"/*/opsx-apply-git/scripts/spec-files.mjs\" *)",
       "Edit(./.claude/docs/**)",
       "Edit(./.claude/harness.json)"
     ],
@@ -181,6 +184,14 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
   large commit, a skipped git hook); they never approve a command. Claude
   Code checks each part of a chained command on its own, so
   `git commit … && <something else>` still prompts for the something else.
+- `Bash(node "/*/opsx-apply-git/scripts/progress.mjs" *)` and the same line
+  for `spec-files.mjs` (0.13.2) are the plugin's own scripts: one writes
+  `PROGRESS.md`, the other keeps the spec out of the code PR and never pushes.
+  The first `*` stands for the install path, which differs per machine and
+  version. The rule matches one line only, and the leading `"/` keeps
+  `node -e` out. Write it as it is, quotes included.
+- `Bash(git switch:*)` (0.13.2) sits next to `Bash(git checkout *)` because
+  both spellings create a branch; with only one allowed, the other prompted.
 - **Path rules are written as `Edit(...)`, never `Write(...)`.** Claude Code
   checks file permissions against `Edit(path)` and `Read(path)` rules only:
   a `Write(path)` rule is accepted, never consulted, and produces a startup

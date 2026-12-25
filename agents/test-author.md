@@ -52,9 +52,10 @@ stop.
 
 ## Rules for the tests you write
 
-1. **Every test traces to a requirement identifier.** Name it in the test's
-   description or in a comment directly above it. A test you cannot trace
-   to one is a test nobody asked for — drop it.
+1. **Every test traces to a requirement identifier.** Put the comment
+   `implements FR-2 of <change>` directly above it, in exactly that form:
+   the coverage check searches for it, and the code carries no such comment.
+   A test you cannot trace to one is a test nobody asked for — drop it.
 2. **Write to the level the plan asked for.** A row marked `integration`
    gets a test that actually crosses the boundary it names; stubbing that
    boundary out turns it into a unit test and the row stays unclosed. This

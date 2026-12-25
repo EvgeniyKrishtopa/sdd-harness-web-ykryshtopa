@@ -61,7 +61,7 @@ leaves everything else alone. What it does on each version is listed in
 OpenSpec to 2.x and shows what it will remove before removing it.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.13.1"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.13.2"`.
 
 ---
 
@@ -99,8 +99,10 @@ you're missing (`react-hooks`, `jsx-a11y`, `@typescript-eslint`,
 review, the ambiguity sweep (full route), the spec review and the test plan.
 You end with every ambiguity resolved or deferred with an owner, and every
 acceptance criterion mapped to a planned test. The spec then goes out in its
-own PR; code starts after you merge it. To change something later, even after
-it is built, run `/opsx-update-review`: again a spec PR first, then a code PR.
+own PR, the code in another. The code doesn't wait for the spec's merge, and
+its PR never lists the spec's files, only ticks in `tasks.md` once the spec is
+merged. To change something later, even after it is built, run
+`/opsx-update-review`: again one PR for the spec and one for the code.
 
 **2. `/opsx-scaffold`** — only for a change that adds a module or a new
 boundary (and `scaffold.enabled`). It turns the approved design into typed
@@ -112,8 +114,10 @@ loop. Each group gets its own branch and commit. Before writing code against
 a library API it checks the docs through context7. Decisions worth keeping
 are written to `docs/decisions/`.
 
-Before cutting a group branch it checks the parent branch:
+It creates and switches branches without asking. Before cutting a group
+branch it checks the parent branch:
 
+- started on `main` → it switches to the change's branch, or creates it;
 - a leftover group branch whose PR has merged → it switches to that PR's
   base on its own;
 - a parent already behind `main` → it asks: send PRs into `main`, catch the

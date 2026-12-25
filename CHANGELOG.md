@@ -9,6 +9,31 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.13.2
+
+- Components no longer get `implements FR-1 of <change>` comments. The
+  marker goes only above the test that verifies the requirement, and the
+  coverage check finds it there. A change already in progress keeps its
+  coverage: markers in its code still count.
+- Branches are created and switched without a question. Started on `main`,
+  `opsx-apply-git` switches to the change's branch or creates it. It asks
+  only when it can't tell which branch is the parent.
+- Code no longer waits for the spec PR's merge. Spec and code are still
+  separate PRs into the parent, and either may merge first. The code PR never
+  carries the spec's files: while the spec PR is open, `spec-files.mjs` reads
+  the spec from its branch and commits the ticks there; once it is merged,
+  the ticks in `tasks.md` go with the code. Needs git 2.38 or newer.
+  `spec-merged.mjs` is gone. Archiving still waits for an open spec PR.
+- Writing `PROGRESS.md` no longer asks for permission: `progress.mjs` is on
+  the allow list, is called in one line and fills in the dates itself. A
+  second clock-out of the same session replaces its log line.
+  `spec-files.mjs` is allowed the same way.
+
+**Upgrade** — run `init-harness`: it updates the branch and PR rules in
+`.claude/docs/git-conventions.md` and adds `Bash(git switch:*)` and the two
+scripts to the permissions. Markers already in your components stay; once
+their change is archived nothing reads them, so they can be deleted.
+
 ## 0.13.1
 
 Fixes from an audit of the whole plugin: hooks, permissions, scripts and

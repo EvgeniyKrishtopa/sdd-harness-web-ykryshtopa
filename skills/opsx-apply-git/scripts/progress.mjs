@@ -11,16 +11,17 @@
 //   node progress.mjs clock-out --change <slug|none> --branch <name>
 //        --last-commit "<hash> — <subject>" --done "<groups|none>"
 //        --in-progress "<group|none>" --blocked "<group/task — reason|none>"
-//        [--next "<step>"]... --clock-in <ISO> --clock-out <ISO> [--file PROGRESS.md]
+//        [--next "<step>"]... --clock-in <ISO> [--clock-out <ISO>] [--file PROGRESS.md]
 //   (a value starting with "-" is passed as --name=-value)
-//   node progress.mjs pause --change <slug> --date <YYYY-MM-DD> --reason "<one line>" [--file ...]
-//   node progress.mjs pr-target --parent <branch> --target <branch> --date <YYYY-MM-DD> [--file ...]
+//   node progress.mjs pause --change <slug> [--date <YYYY-MM-DD>] --reason "<one line>" [--file ...]
+//   node progress.mjs pr-target --parent <branch> --target <branch> [--date <YYYY-MM-DD>] [--file ...]
+//   --clock-out and --date default to now (UTC): a "$(date ...)" in the call
+//   would make Claude Code ask for permission on every run.
 //
 // clock-out rewrites Current change, Status and Next steps, removes the
 // change's own line from Paused changes (working on it means it isn't
-// paused), and appends one Session log line unless that exact line is
-// already the last one -- so running the same clock-out twice changes
-// nothing. pause adds one line under Paused changes, once. pr-target
+// paused), and writes one Session log line per session: a last line with
+// the same clock-in is replaced -- so a repeated clock-out adds nothing. pause adds one line under Paused changes, once. pr-target
 // records where PRs go for a parent already merged into the main branch
 // (opsx-apply-git §1 step 3): one line per parent, replaced on a new answer.
 
@@ -56,6 +57,14 @@ function parseArgs(argv) {
 function oneLine(value, name) {
   if (value === undefined || value === '') fail(`--${name} is required`);
   return String(value).replace(/\s*\n\s*/g, ' ').trim();
+}
+
+function now() {
+  return new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+}
+
+function today() {
+  return now().slice(0, 10);
 }
 
 // Lines before the first "## " heading (the "# Progress" title, any note
@@ -144,9 +153,10 @@ function clockOut(file, a) {
   if (sections.has('Paused changes')) {
     sections.set('Paused changes', sections.get('Paused changes').filter((l) => !pausedLineFor(change)(l)));
   }
-  const session = `- Clock-in: ${oneLine(a['clock-in'], 'clock-in')} — Clock-out: ${oneLine(a['clock-out'], 'clock-out')}`;
+  const session = `- Clock-in: ${oneLine(a['clock-in'], 'clock-in')} — Clock-out: `;
   const log = sections.get('Session log') ?? [];
-  if (log[log.length - 1] !== session) log.push(session);
+  if (log[log.length - 1]?.startsWith(session)) log.pop();
+  log.push(`${session}${oneLine(a['clock-out'] ?? now(), 'clock-out')}`);
   sections.set('Session log', log);
   save(file, doc);
   console.log(`progress.mjs: clock-out for ${change} written to ${file}`);
@@ -158,7 +168,7 @@ function pause(file, a) {
   const { sections } = doc;
   const paused = sections.get('Paused changes') ?? [];
   if (!paused.some(pausedLineFor(change))) {
-    paused.push(`- ${change} — paused ${oneLine(a.date, 'date')}: ${oneLine(a.reason, 'reason')}`);
+    paused.push(`- ${change} — paused ${oneLine(a.date ?? today(), 'date')}: ${oneLine(a.reason, 'reason')}`);
   }
   sections.set('Paused changes', paused);
   save(file, doc);
@@ -167,7 +177,7 @@ function pause(file, a) {
 
 function prTarget(file, a) {
   const parent = oneLine(a.parent, 'parent');
-  const line = `- ${parent} → ${oneLine(a.target, 'target')} — chosen ${oneLine(a.date, 'date')}`;
+  const line = `- ${parent} → ${oneLine(a.target, 'target')} — chosen ${oneLine(a.date ?? today(), 'date')}`;
   const doc = load(file);
   const kept = (doc.sections.get('PR target') ?? []).filter((l) => !l.startsWith(`- ${parent} → `));
   doc.sections.set('PR target', [...kept, line]);

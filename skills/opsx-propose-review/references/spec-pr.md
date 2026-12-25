@@ -1,16 +1,19 @@
 # The spec PR
 
-A change's spec and its code go in separate PRs, spec first. Code starts only
-after the spec PR has merged. Committing and pushing the spec branch is a
-documented override, like the one `opsx-apply-git` has at group boundaries.
+A change's spec and its code go in separate PRs, both into the parent. The
+code doesn't wait for the spec PR's merge: until then a run reads the spec
+from the spec branch and commits its ticks there. Creating, committing and
+pushing the branches below is a documented override, like the one
+`opsx-apply-git` has at group boundaries: do it without asking, and name each
+new branch in one line.
 
 ## Parent branch
 
 The one the change's code PRs go into:
 
 - `PROGRESS.md`'s `## PR target` names a branch → that one.
-- On `main`/`master` otherwise → create `<type>/<change>` from it and
-  `git push -u origin` it.
+- On `main`/`master` otherwise → `<type>/<change>`: switch to it if it
+  exists, else create it from main and `git push -u origin` it.
 - On a leftover group, archive or spec branch → find the parent as
   `opsx-apply-git`'s `references/parent-branch.md` says.
 - Any other branch → it is the parent.
@@ -30,7 +33,7 @@ The one the change's code PRs go into:
    the parent for the user to open the PR by hand. Otherwise
    `gh pr create --base <parent>`. The human merges it.
 5. `git checkout <parent>`. The new spec files leave the working tree with
-   the branch: they come back when the parent is synced after the merge.
+   the branch: they come back when the code starts, or with the merge.
 
 Revising the spec while its PR is still open → check that branch out again,
 commit and push there. No second PR.
@@ -43,9 +46,10 @@ The edit goes in a spec PR of its own, not in the code PR:
    by explicit paths.
 2. Once every group of the run is committed and before the run's PR opens
    (`opsx-apply-git` §4 step 6), `git checkout <parent>` — the edit comes
-   along — and open the spec PR as above.
+   along — and open the spec PR as above. The run took the spec from an open
+   spec PR → its `save` puts the edit there, no second PR and no step 3.
 3. Check the code branch out again and go on. The code PR's body names the
-   spec PR and says it merges first.
+   spec PR.
 
 `opsx-scaffold`'s "Scaffold map" is the one section of `design.md` that
 travels with code: it describes the files in that same PR.

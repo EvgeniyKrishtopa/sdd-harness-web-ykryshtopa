@@ -6,6 +6,10 @@
 `chore`, `refactor`. One branch per OpenSpec change (parent), plus one
 short-lived branch per task group or isolated batch (see `opsx-apply-git`).
 
+The agent creates these branches and switches to them without asking, and
+names each new one in one line. It asks only when it can't tell which branch
+is the parent.
+
 ## Commit messages — Conventional Commits
 
 `<type>(<scope>): <summary>`, body covering what changed, why, how it was
@@ -33,9 +37,11 @@ and nothing outside it does:
 ## Spec and code in separate PRs
 
 A change's spec goes in its own `chore/spec-<change>` PR into the parent
-branch. Code is written only after it merges. A requirement that changes
-later, even after the code is built, gets another spec PR, and the reworked
-code its own.
+branch, its code in another PR into the same branch. Code doesn't wait for
+the spec PR's merge, and either may merge first. The code PR never carries the
+spec: at most ticks in `tasks.md`, once the spec is merged. A requirement that
+changes later, even after the code is built, gets another spec PR, and the
+reworked code its own.
 
 ## Small tasks outside OpenSpec
 

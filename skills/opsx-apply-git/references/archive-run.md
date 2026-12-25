@@ -22,7 +22,8 @@ a change that was never actually accepted (#19).
      before any archive branch exists: a `- [ ]` line left in the synced
      `tasks.md`, such as a `Rework:` group from a spec revision → do not
      archive, go back to §2 (a task the human called obsolete → ask); the
-     open-spec-PR check in `parent-branch.md` names a PR → stop. Both clear →
+     change still has an open spec PR (the `gh pr list` command in
+     `parent-branch.md`; `forge` `"other"` → ask) → stop. Both clear →
      cut the archive branch off the now-current parent tip, which contains
      this run's work: `git checkout -b chore/archive-<change-name>`.
    - **`OPEN`** (or the human says not yet) → stop here and report — the

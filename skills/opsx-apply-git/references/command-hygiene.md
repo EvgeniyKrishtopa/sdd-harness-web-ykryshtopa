@@ -55,6 +55,10 @@ run `rm`, and a diff or a spec written by someone else could run anything.
 The same for `jq --arg` and `progress.mjs` values. Double quotes are for
 what the shell has to fill in itself: `"$range"`, `"$(date -u +%Y-%m-%d)"`.
 
+`progress.mjs` and `spec-files.mjs` are allow-listed only as one line with a
+full path: a line break, a `$(...)` or a `..` in the path makes Claude Code
+ask. `progress.mjs` fills in today's date and the clock-out time itself.
+
 ## Never pipe `git push`
 
 Run `git push` on its own. Not `git push 2>&1 | tail -1`, not

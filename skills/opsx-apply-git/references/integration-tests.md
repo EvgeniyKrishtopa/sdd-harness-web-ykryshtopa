@@ -32,7 +32,8 @@ project's existing integration tests already live, if it has some. Follow
 file) section 2: addresses and keys come from `inject('localStack')`, never from
 `process.env` or a `.env*` file. Assert the service's real answer — e.g. a
 wrong password returns the service's own error, and the code turns it into
-the right result. Name the requirement identifier, as for every test.
+the right result. Put the `implements <ID> of <change-name>` comment above
+it, as for every test.
 
 With `makerChecker.enabled`, `test-author` writes this file before the code
 (`references/maker-checker.md`), and this session writes none.

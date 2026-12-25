@@ -35,6 +35,12 @@ else
 fi
 ```
 
+Markers are written in test files only, never in components or other
+production code: once a change is archived, its identifiers mean nothing to
+whoever reads the code. The search still covers the whole repository, so a
+change started under the older rule, with markers in its code, keeps its
+coverage.
+
 One marker may name several identifiers (0.12.0): `implements FR-4, NFR-3
 of <change>`, `implements FR-4 and NFR-3 of <change>`, or `FR-1, FR-2, and
 NFR-3`. `$item$sep` lets any number of identifiers stand before and after
