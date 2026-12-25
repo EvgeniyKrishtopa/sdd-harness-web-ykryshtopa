@@ -84,9 +84,9 @@ For every candidate Step 2 is about to place in Group 1, run:
 scripts/verify-string-reference.sh <path-to-candidate-file> [project-dir]
 ```
 
-This searches the whole project (excluding only `node_modules`, per the
-plan, plus `.git` since that's history rather than the project as it stands
-today) for the file's own name as plain text — including inside a string
+This searches the whole project (excluding `node_modules`, `.git`, and what
+lists every file anyway: `coverage/`, `*.tsbuildinfo`, the previous report)
+for the file's own name as plain text — including inside a string
 literal, a config value, a comment. **Exit 0 with output means it found
 something: downgrade that finding to Group 3, no exceptions.** This is the
 single cheapest check in the whole command and it is not optional — skip it

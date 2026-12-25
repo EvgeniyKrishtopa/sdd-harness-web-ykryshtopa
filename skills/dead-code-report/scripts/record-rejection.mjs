@@ -40,8 +40,8 @@ const ARRAY_KEYS = {
 };
 const ISSUE_TYPE = { export: 'exports', type: 'types' };
 
-const isArrayCategory = category in ARRAY_KEYS;
-const isIssueCategory = category in ISSUE_TYPE;
+const isArrayCategory = Object.hasOwn(ARRAY_KEYS, category);
+const isIssueCategory = Object.hasOwn(ISSUE_TYPE, category);
 if (!isArrayCategory && !isIssueCategory) {
   console.error(
     `unknown category "${category}" -- expected one of: file, dependency, binary, unresolved, export, type`
@@ -67,6 +67,22 @@ if (!existingPath) {
       );
       process.exit(2);
     }
+  }
+  // A config inside package.json: a new knip.jsonc next to it would win and
+  // silently switch the user's own settings off.
+  if (hasEmbeddedConfig(join(projectDir, 'package.json'))) {
+    console.error(
+      `this project's knip config is the "knip" key in package.json -- JSON without comments. Add the rejection there by hand:\n  category=${category} name=${JSON.stringify(name)} reason=${JSON.stringify(reason)}`
+    );
+    process.exit(2);
+  }
+}
+
+function hasEmbeddedConfig(path) {
+  try {
+    return Object.hasOwn(JSON.parse(readFileSync(path, 'utf8')), 'knip');
+  } catch {
+    return false; // no package.json, or not one we can read
   }
 }
 
@@ -132,13 +148,60 @@ function scanBalanced(s, openIdx) {
   throw new Error('unbalanced brackets in config file');
 }
 
+// First index at or after i that is neither whitespace nor inside a comment.
+function skipBlank(s, i) {
+  while (i < s.length) {
+    if (/\s/.test(s[i])) i++;
+    else if (s[i] === '/') i = Math.max(skipStringOrComment(s, i), i + 1);
+    else break;
+  }
+  return i;
+}
+
+// The [] or {} value of a key of the root object itself -- not of the same
+// name nested in "workspaces", and not one mentioned in a comment.
 function findTopLevelKey(s, key) {
-  const re = new RegExp('"' + escapeRe(key) + '"\\s*:\\s*([[{])');
-  const m = re.exec(s);
-  if (!m) return null;
-  const openIdx = m.index + m[0].length - 1;
-  const [start, end] = scanBalanced(s, openIdx);
-  return { openIdx: start, closeIdx: end };
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    const skip = skipStringOrComment(s, i);
+    if (skip === -1) {
+      if (s[i] === '{' || s[i] === '[') depth++;
+      else if (s[i] === '}' || s[i] === ']') depth--;
+      continue;
+    }
+    if (depth === 1 && s[i] === '"' && s.slice(i, skip) === JSON.stringify(key)) {
+      const colon = skipBlank(s, skip);
+      if (s[colon] === ':') {
+        const openIdx = skipBlank(s, colon + 1);
+        if (s[openIdx] !== '[' && s[openIdx] !== '{') {
+          console.error(`"${key}" in ${targetPath} is not a list or an object -- add the rejection by hand: ${JSON.stringify(name)}`);
+          process.exit(2);
+        }
+        const [start, end] = scanBalanced(s, openIdx);
+        return { openIdx: start, closeIdx: end };
+      }
+    }
+    i = skip - 1;
+  }
+  return null;
+}
+
+// Puts a comma after the last value unless one is there. The comma goes
+// right behind the value, not at the end of the text: the last line may be
+// a comment, and a comma inside a comment separates nothing.
+function withTrailingComma(inner) {
+  let last = -1;
+  for (let i = 0; i < inner.length; i++) {
+    const skip = skipStringOrComment(inner, i);
+    if (skip === -1) {
+      if (!/\s/.test(inner[i])) last = i;
+      continue;
+    }
+    if (inner[i] === '"') last = skip - 1;
+    i = skip - 1;
+  }
+  if (last === -1 || inner[last] === ',') return inner;
+  return inner.slice(0, last + 1) + ',' + inner.slice(last + 1);
 }
 
 function escapeRe(str) {
@@ -159,12 +222,11 @@ function stripComments(s) {
   return out;
 }
 
-// Every entry this script writes is self-terminating ("value, // reason"),
-// so appending never needs to decide whether a comma is required -- it just
-// needs to land after whatever is already there.
+// An entry this script writes ends with its own comma ("value, // reason");
+// one written by hand may not, so the previous entry gets one if needed.
 function insertIntoBracket(s, span, entryLine) {
   const [openIdx, closeIdx] = span;
-  const inner = s.slice(openIdx + 1, closeIdx).replace(/\s+$/, '');
+  const inner = withTrailingComma(s.slice(openIdx + 1, closeIdx).replace(/\s+$/, ''));
   // Match the indent of whatever's already the last line inside the
   // bracket, defaulting to a nested-under-a-top-level-key depth (4 spaces)
   // when the bracket is still empty.
@@ -173,17 +235,11 @@ function insertIntoBracket(s, span, entryLine) {
   return s.slice(0, openIdx + 1) + inner + '\n' + indent + entryLine + '\n' + s.slice(closeIdx);
 }
 
-// Top-level keys are NOT self-terminating (a hand-authored file's last key
-// may or may not have a trailing comma), so this is the one place a comma
-// actually needs to be decided.
 function insertTopLevelKey(s, keyLine) {
-  const openIdx = s.indexOf('{');
+  const openIdx = skipBlank(s, 0);
   const [, closeIdx] = scanBalanced(s, openIdx);
-  const inner = s.slice(openIdx + 1, closeIdx).replace(/\s+$/, '');
-  const hasEntries = inner.trim().length > 0;
-  const needsComma = hasEntries && !/,$/.test(inner);
-  const insertion = (hasEntries ? (needsComma ? ',' : '') : '') + '\n  ' + keyLine;
-  return s.slice(0, openIdx + 1) + inner + insertion + '\n' + s.slice(closeIdx);
+  const inner = withTrailingComma(s.slice(openIdx + 1, closeIdx).replace(/\s+$/, ''));
+  return s.slice(0, openIdx + 1) + inner + '\n  ' + keyLine + '\n' + s.slice(closeIdx);
 }
 
 const escName = JSON.stringify(name);
@@ -195,7 +251,7 @@ if (isArrayCategory) {
   const key = ARRAY_KEYS[category];
   const found = findTopLevelKey(text, key);
   if (found) {
-    const arrayText = text.slice(found.openIdx, found.closeIdx + 1);
+    const arrayText = stripComments(text.slice(found.openIdx, found.closeIdx + 1));
     if (new RegExp('"' + escapeRe(name) + '"').test(arrayText)) {
       console.log(`already recorded: "${key}" already lists ${escName} in ${targetPath}`);
       process.exit(0);
@@ -214,7 +270,7 @@ if (isArrayCategory) {
     if (entryMatch) {
       const entryOpenIdx = found.openIdx + entryMatch.index + entryMatch[0].length - 1;
       const [eOpen, eClose] = scanBalanced(text, entryOpenIdx);
-      const entryArrayText = text.slice(eOpen, eClose + 1);
+      const entryArrayText = stripComments(text.slice(eOpen, eClose + 1));
       if (new RegExp('"' + issueType + '"').test(entryArrayText)) {
         console.log(
           `already recorded: ignoreIssues[${escName}] already includes "${issueType}" in ${targetPath}`
