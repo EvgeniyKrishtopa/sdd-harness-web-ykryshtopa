@@ -1,6 +1,6 @@
 {
   "name": "sdd-harness-web-ykryshtopa",
-  "description": "Single-plugin marketplace for the spec-driven OpenSpec review harness for Vite/Next.js web projects.",
+  "description": "Single-plugin marketplace for the spec-driven OpenSpec review harness for web apps and Node servers.",
   "owner": {
     "name": "Evgen Spinto",
     "url": "https://github.com/EvgeniyKrishtopa"
@@ -9,7 +9,7 @@
     {
       "name": "sdd-harness-web-ykryshtopa",
       "source": "./",
-      "description": "Spec-driven OpenSpec harness for web projects (Vite or Next.js): 7 automated review gates, branch-per-group git workflow, framework/package-manager detection."
+      "description": "Spec-driven OpenSpec harness for web apps and Node servers: 7 automated review gates, branch-per-group git workflow, framework/package-manager detection."
     }
   ]
 }

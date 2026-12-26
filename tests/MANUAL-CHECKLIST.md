@@ -14,10 +14,12 @@ Run this checklist:
 - after any change that touches `hooks/hooks.json` or `hooks/git-guard.sh`, an `agents/*.md`
   frontmatter block, `skills/init-harness/**`, or the manifest schema.
 
-Use both fixtures in `tests/fixtures/` — they deliberately differ on every
+Use the fixtures in `tests/fixtures/` — they deliberately differ on every
 axis the harness claims to generalize across (framework, package manager,
 test runner). A fix that only gets tried against one of them is unverified
-on the other. **Run the whole checklist to completion on both fixtures
+on the others. `nest-vitest-npm` (0.17.0) is a server with no interface: on
+it, sections about a browser or React don't apply, and 5b does.
+**Run the whole checklist to completion on both interface fixtures
 before merging into `main`** — 0.2.0's live passes only ever ran against
 `vite-vitest-yarn`; `next-jest-pnpm` never got a full live run before that
 release shipped. Don't repeat that gap for 0.3.0.
@@ -59,8 +61,9 @@ The plugin must be tested against a repo it doesn't already live inside.
    servers. Agents showing up unnamed or
    missing means their frontmatter failed to parse. Undo afterwards with
    `claude plugin uninstall` + `claude plugin marketplace remove`.
-4. Install real dependencies: `yarn install` (vite fixture) or
-   `pnpm install` (next fixture) — needs real registry access.
+4. Install real dependencies: `yarn install` (vite fixture),
+   `pnpm install` (next fixture) or `npm install` (nest fixture) — needs real
+   registry access.
 5. Confirm the plugin's own hooks fire at all: open a session in the
    fixture repo and check the `SessionStart` banner prints branch/status/
    recent commits. If it doesn't print anything, stop — the hook layer
@@ -370,8 +373,8 @@ Signed in with `/login`, artifacts on:
    a FAIL path.
 5. Introduce one genuine UI bug — confirm the gate reports FAIL with the
    specific broken flow, blocking (must-pass, not advisory).
-6. Confirm a change with no user-facing surface (e.g. a pure utility
-   function) correctly skips this gate instead of running it pointlessly.
+6. Confirm a change with no user-facing surface and no endpoint (e.g. a pure
+   utility function) correctly skips this gate instead of running it pointlessly.
 7. No `tests.e2e.preflight` in the manifest: the report has one line, "no
    environment check — …", and everything else runs as before.
 8. `tests.e2e.preflight` naming a script that exits 1: the report opens
@@ -419,6 +422,27 @@ of looping forever.
 5. Repeat with a bug that a fix genuinely resolves on the **first** attempt
    (`maxFixAttempts` still `2`) — confirm `debug-loop` does not run a second,
    unnecessary attempt: `fixIterations: 1`, `escalatedToHuman: false`.
+
+## 5b. Gate 3 — the API pass (0.17.0)
+
+On `nest-vitest-npm`, after `init-harness`:
+
+1. Setup offered a typecheck script, wrote `framework: "nestjs"`,
+   `scripts.dev: "start:dev"`, `scripts.testCoverage: "test:cov"`,
+   `tests.integration.script: "test:e2e"`, and no `apiUrl`. The report has no
+   line about `react-hooks`.
+2. A change that adds an endpoint: `web-qa` runs `api-tester`, not the
+   browser. Every request goes through `api-request.mjs`, with no permission
+   prompt. The server is stopped afterwards.
+3. Break the endpoint on purpose (drop the `quantity` check): the report has
+   a FAIL naming the request, and `debug-loop` starts.
+4. Take port 3000 with another program first: the pass stops and names the
+   port. It doesn't test the other program.
+5. The log line has `gate: "web-qa"` and the flows line has two empty lists.
+6. The same change's `code-review` runs the deep review (`risk=path`,
+   `orders.controller.ts`).
+7. On `next-jest-pnpm`: a change with a page and a `route.ts` handler runs
+   both passes on one server start and writes one verdict line.
 
 ## 6-7. Gate 4 + Gate 5 — code-review (merged, one delegation, #33)
 

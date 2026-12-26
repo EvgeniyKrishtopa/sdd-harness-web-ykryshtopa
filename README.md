@@ -1,8 +1,11 @@
 # sdd-harness-web-ykryshtopa
 
-A Claude Code plugin that puts a spec-driven review harness around a
-**Vite or Next.js** project (yarn/npm/pnpm, Vitest/Jest). It detects your
-stack instead of assuming one.
+A Claude Code plugin that puts a spec-driven review harness around a **web
+app or a Node server** (yarn/npm/pnpm). It detects your stack instead of
+assuming one. Checked on Next.js, Vite and Nest; other frameworks (Express,
+Fastify, Nuxt, Angular…) get the same steps, and setup asks about what it
+can't detect. One `package.json` per repository: monorepos aren't supported
+yet.
 
 What you get:
 
@@ -10,7 +13,7 @@ What you get:
   given a test plan before any code is written;
 - code is written in task groups, one branch and one commit per group, one
   PR per run, each PR carrying its own review trail;
-- automated reviews — architecture, spec, real-browser QA, code and test
+- automated reviews — architecture, spec, QA on the running app, code and test
   coverage, the harness itself — plus a security review that runs only when
   a diff looks risky;
 - a deep security audit of the whole project, only when you ask for one;
@@ -58,7 +61,7 @@ leaves everything else alone. What it does on each version is listed in
 `CHANGELOG.md` under **Upgrade**.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.16.0"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.17.0"`.
 
 ---
 
@@ -86,7 +89,7 @@ To stay on one release, point your marketplace entry at its tag:
 It runs your typecheck, lint and coverage for real and marks the repository
 configured only when all three pass. It also tells you which lint rule sets
 you're missing (`react-hooks`, `jsx-a11y`, `@typescript-eslint`,
-`@next/next`) — a recommendation only.
+`@next/next`), only those that fit your stack — a recommendation only.
 
 ---
 
@@ -130,12 +133,13 @@ branch it checks the parent branch:
 - a parent already behind `main` → it asks: send PRs into `main`, catch the
   parent up to `main` (fast-forward), or keep it. The answer is remembered.
 
-**4. Reviews before push** — once per run, not per group: browser QA
-(`web-qa`, if the UI changed), then code review with test coverage, then
+**4. Reviews before push** — once per run, not per group: QA on the running
+app (`web-qa`: a real browser if the UI changed, live requests to your local
+server if an API endpoint did), then code review with test coverage, then
 the harness review. The security review joins only when a free check finds
-risk signals (auth, payments, migrations, secrets, CI files…); documents and
+risk signals (auth, payments, migrations, secrets, endpoints, CI files…); documents and
 tests alone don't trigger it. In a run with you in the loop, each doubtful
-finding comes to you as its own question: Fix, or Keep as is. A browser QA
+finding comes to you as its own question: Fix, or Keep as is. A QA
 failure or a confirmed finding you want fixed goes through `debug-loop`,
 which stops after `maxFixAttempts` and hands it to you.
 
@@ -241,6 +245,8 @@ The plugin never writes CI files; at most it prints a job template.
   Claude Design. With Claude Design the plugin writes a brief, waits for the
   finished mockup's link, compares the mockup with the spec and asks you about
   every difference. The spec PR opens after that.
+- **`apiUrl`** — the API's address when it isn't the dev server's own, e.g.
+  Vite on 5173 with an Express server on 3001. QA sends its requests there.
 - **`depsAudit`** — `"plain"` or `"script"`, set by the question in
   `init-harness`.
 
@@ -262,7 +268,7 @@ Full schema: `skills/init-harness/references/manifest-schema.md`.
 | `spec-review` | Consistency, the readiness checklist, isolated vs judgement-heavy groups |
 | `test-plan` | One row per acceptance criterion: which test closes it, at which level |
 | `ui-plan`, `design-system` | Screens, states and components to reuse, before UI code (opt-in) |
-| `web-qa` | Real-browser QA through Playwright |
+| `web-qa` | QA on the running app: a real browser through Playwright, live requests to API endpoints |
 | `code-review` | Correctness, simplification and test coverage; the security review when risky |
 | `harness-review` | Drift in the harness setup itself; `harness-stats` reads the log |
 | `debug-loop` | Bounded fix loop that hands over to you |
@@ -270,9 +276,10 @@ Full schema: `skills/init-harness/references/manifest-schema.md`.
 | `dead-code-report` | Unused files, exports and dependencies, sorted by confidence; deletes nothing |
 | `security-audit` | Deep security audit of the project, a path or the branch; only when you ask, changes nothing |
 
-The skills call nine agents (`agents/`). Seven have no
-tool for editing files; five of them do have a shell, for reading only, and
-that limit is an instruction, not a lock. `spec-reviewer` only adds the
+The skills call ten agents (`agents/`). Eight have no
+tool for editing files; six of them do have a shell, for reading only
+(`api-tester` also sends requests to localhost), and that limit is an
+instruction, not a lock. `spec-reviewer` only adds the
 isolated/judgement-heavy marker to `tasks.md`, and `test-author` writes only tests, and only with
 `makerChecker` on. The three
 that read code look up library behaviour in context7 themselves and mark
@@ -293,7 +300,7 @@ disable Playwright via `/mcp`.
 
 **AI review is a sensor, not a verdict — the human owns the merge.** Reviews
 stop the run only on a confirmed finding; doubtful ones never block on their
-own. Browser QA and the harness review are must-pass. Every reviewer also
+own. QA on the running app and the harness review are must-pass. Every reviewer also
 says how confident it is in the review as a whole (`reviewConfidence`).
 
 ---
@@ -318,7 +325,7 @@ install sees a change only when it goes up.
 
 ### The eval set
 
-`evals/` holds 28 routing cases — which skill must fire, which must stay
+`evals/` holds 29 routing cases — which skill must fire, which must stay
 silent — and cases grown from real defects. It is run by hand with
 `claude plugin eval`, which is in early access and enabled per
 organization. Run it after editing a skill description, before

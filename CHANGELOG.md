@@ -9,6 +9,43 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.17.0
+
+- **Next.js and Vite are no longer required.** `init-harness` works for any
+  web app or Node server with one `package.json`. It takes the framework from
+  a config file or the dependencies, and asks one question when it knows
+  neither, instead of stopping. Script names come from the project
+  (`start:dev`, `test:cov`), and plain JavaScript needs no typecheck script.
+  Monorepos still aren't supported: one repository, one set of settings.
+- **API endpoints are checked with live requests.** When a change touches
+  code that answers requests, `web-qa` starts the server and the new agent
+  `api-tester` calls each endpoint: a valid request, bad input, no right to
+  call it, someone else's record. A failure blocks like a browser one. This
+  includes Next.js route handlers, which nothing called before. Requests go
+  through a script that reaches localhost only.
+- **The security review sees Node servers.** A new endpoint in Nest, Express,
+  Fastify, GraphQL, tRPC, SvelteKit, Nuxt or React Router logged "no risk
+  signals", because only Next.js endpoints were in the list. So did a guard
+  removed from a controller. On a server project this review now runs often.
+- New rule `CR-15` for server code: one request's data visible to another,
+  writes with no transaction, a query in a loop, an error that never reaches
+  the caller. `DR-01`, `DR-02` and `DR-08` name server cases: a DTO with no
+  validation, an endpoint its guard never reaches, a price computed in a
+  controller.
+- The test plan asks for a test that sends a request when a criterion is
+  about an endpoint's answer.
+- Lint advice fits the stack: no `react-hooks` or `jsx-a11y` for a project
+  without React; `no-floating-promises` for a server.
+- Fixed: `app.use(` in Express was taken for React's `use()` and cost a
+  documentation lookup on every such change.
+- New optional setting `apiUrl`, for an API on another address than the dev
+  server. The skip reason of `web-qa` is now `UI and API not touched`.
+
+**Upgrade** — run `init-harness`. It adds the permission for the request
+script (without it every request asks), shows the new wording of
+`.claude/docs/review-gates.md`, and asks for `apiUrl` only if a server
+framework sits next to your interface. Your settings stay as they are.
+
 ## 0.16.0
 
 - **The OpenSpec package is no longer needed.** The plugin writes a change's
