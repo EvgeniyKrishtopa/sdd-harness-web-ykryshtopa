@@ -13,6 +13,7 @@ What you get:
 - automated reviews — architecture, spec, real-browser QA, code and test
   coverage, the harness itself — plus a security review that runs only when
   a diff looks risky;
+- a deep security audit of the whole project, only when you ask for one;
 - git hooks and Claude Code hooks that guard commits and pushes even when no
   agent is involved.
 
@@ -61,7 +62,7 @@ leaves everything else alone. What it does on each version is listed in
 OpenSpec to 2.x and shows what it will remove before removing it.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.14.0"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.15.0"`.
 
 ---
 
@@ -151,6 +152,30 @@ off `main`, the same checks, the same PR. Installing a package stays your
 step: the agent stops and prints the exact command (`! npm install
 zod@4.1.0`).
 
+### Security audit, when you ask for one
+
+```
+/security-audit                 # the whole project
+/security-audit src/payments    # one area
+/security-audit branch          # your changes
+```
+
+It lists every entry point, traces each one from the caller to the data, and
+reports every hole with the attack, the damage, the fix and a test for it.
+Known vulnerable dependencies and secret files left in the git history are
+checked too. Run it before a launch, or after a big change to sign-in,
+payments or permissions.
+
+- **Not a step of the workflow.** Nothing calls it and it blocks nothing; the
+  security review in step 4 works without it.
+- **It changes nothing.** The report stays in the chat, since it is a list of
+  open holes. You choose what to fix.
+- **Slow and costly**: always Opus at `xhigh` effort, whatever `models.*` says.
+- It works in a project where `/init-harness` was never run.
+
+Claude Code's built-in `/security-review` is a different command: it looks
+only at the branch's changes.
+
 ---
 
 ## What runs on its own
@@ -193,9 +218,10 @@ The plugin never writes CI files; at most it prints a job template.
   or `fable`. Each name follows the newest model of its family, so you never
   edit versions. To pin a specific version, set
   `ANTHROPIC_DEFAULT_OPUS_MODEL` (or `_SONNET_`, `_HAIKU_`, `_FABLE_`) in the
-  `env` block of `.claude/settings.json`.
+  `env` block of `.claude/settings.json`. `security-audit` has no key here: it
+  always runs on `opus`.
 - **`disabledRules`** — switch off single review rules by code (`CR-07`,
-  `SR-02`, `DR-03`). Every finding names its rule.
+  `SR-02`, `DR-03`, `SA-11`). Every finding names its rule.
 - **`maxFixAttempts`** — how many tries `debug-loop` gets before asking you
   (default 2).
 - **`trivialDiffThreshold` / `trivialDiffPaths`** — tiny diffs in these paths
@@ -236,13 +262,14 @@ Full schema: `skills/init-harness/references/manifest-schema.md`.
 | `debug-loop` | Bounded fix loop that hands over to you |
 | `record-decision` | Record a decision made outside the flow |
 | `dead-code-report` | Unused files, exports and dependencies, sorted by confidence; deletes nothing |
+| `security-audit` | Deep security audit of the project, a path or the branch; only when you ask, changes nothing |
 
-The skills call eight agents (`agents/`). Six have no
-tool for editing files; four of them do have a shell, for reading only, and
+The skills call nine agents (`agents/`). Seven have no
+tool for editing files; five of them do have a shell, for reading only, and
 that limit is an instruction, not a lock. `spec-reviewer` only adds the
 isolated/judgement-heavy marker to `tasks.md`, and `test-author` writes only tests, and only with
-`makerChecker` on. The two
-reviewers of code look up library behaviour in context7 themselves and mark
+`makerChecker` on. The three
+that read code look up library behaviour in context7 themselves and mark
 a claim they couldn't confirm.
 
 **Name clash:** a bare `/code-review` runs Claude Code's built-in. Use
@@ -285,7 +312,7 @@ install sees a change only when it goes up.
 
 ### The eval set
 
-`evals/` holds 26 routing cases — which skill must fire, which must stay
+`evals/` holds 28 routing cases — which skill must fire, which must stay
 silent — and cases grown from real defects. It is run by hand with
 `claude plugin eval`, which is in early access and enabled per
 organization. Run it after editing a skill description, before

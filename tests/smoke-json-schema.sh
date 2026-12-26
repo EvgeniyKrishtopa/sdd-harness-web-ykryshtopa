@@ -612,6 +612,24 @@ for s in opsx-propose-review opsx-update-review architecture-review; do
   fi
 done
 
+# The security audit (0.15.0) is pinned to Opus at xhigh effort, and it is
+# never a step of the change process: nothing else in the plugin may call it.
+# The manifest schema is the one file allowed to name it -- it lists the rule
+# codes and says why there is no models.* key.
+audit_fm="$(extract_frontmatter agents/security-auditor.md)"
+if printf '%s\n' "$audit_fm" | grep -qx 'model: opus' && printf '%s\n' "$audit_fm" | grep -qx 'effort: xhigh'; then
+  ok "agents/security-auditor.md runs on opus at xhigh effort"
+else
+  bad "agents/security-auditor.md must have \"model: opus\" and \"effort: xhigh\" in its frontmatter"
+fi
+audit_callers="$(grep -rlE 'security-audit(or)?' skills agents hooks 2>/dev/null \
+  | grep -vE '^skills/security-audit/|^agents/security-auditor\.md$|^skills/init-harness/references/manifest-schema\.md$')"
+if [ -n "$audit_callers" ]; then
+  bad "the security audit is on demand only, but it is named in: $(printf '%s' "$audit_callers" | tr '\n' ' ')"
+else
+  ok "no other skill, agent or hook calls the security audit"
+fi
+
 # No model version is written into the plugin's instructions: models.* holds
 # short names that follow the newest model of a family, full names convert
 # by the claude-<family>- rule, and a pin lives in the project's

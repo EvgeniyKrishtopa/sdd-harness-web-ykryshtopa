@@ -116,7 +116,7 @@ Two flags worth knowing about either way:
 ## Cost rules that hold the set together
 
 - `runs: 1` for routing cases. The runner's default is 3; three runs across
-  the whole routing set is 72 sessions per measurement, which is how a
+  the whole routing set is 84 sessions per measurement, which is how a
   suite stops being run at all. `--runs 3` is applied case by case, when a
   case starts to flap.
 - `max_turns: 2` for routing cases. Which skill to use is decided on the
@@ -182,5 +182,5 @@ While it is not enabled the cases are still the maintained, reviewable
 statement of what this plugin must do, and the set can be measured by hand:
 open a fresh session, paste a case's prompt, record whether the expected
 skill fired, and keep the tally in `evals/baseline/manual-<date>.md` with
-`note:` saying it was manual. Slow, but 24 short prompts once is a real
+`note:` saying it was manual. Slow, but 28 short prompts once is a real
 measurement, and a hand measurement is never silently mixed with a CLI one.
