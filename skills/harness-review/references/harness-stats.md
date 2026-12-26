@@ -94,8 +94,8 @@ uses for JSON parsing.
    how many ran but have no figure — their `tokensNote` says why. A `null=`
    above zero means the sum understates the gate's real cost.
 9. **`skipReason` breakdown per gate** — for every skipped run, which
-   closed-list reason it was (#U17 point 6). The gates' five: `UI not
-   touched`, `docs only`, `small change`, `harness config unchanged`, `no
+   closed-list reason it was (#U17 point 6). The gates' five: `UI and API
+   not touched` (`UI not touched` before 0.17.0), `docs only`, `small change`, `harness config unchanged`, `no
    risk signals` (`deep-review`, added 0.5.0). `e2e-replay`'s six (0.11.0):
    `e2e not configured`, `no recorded scenarios`, `no scenarios for this
    change`, `no affected scenarios`, `docs only`, `replayed by web-qa`.

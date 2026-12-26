@@ -622,12 +622,14 @@ if [ -n "$openspec_calls" ]; then
 else
   ok "no skill, agent or hook calls the OpenSpec command"
 fi
-# Without an allow rule every call to the script would stop for a prompt.
-if grep -qF '"Bash(node \"/*/opsx-apply-git/scripts/changes.mjs\" *)"' skills/init-harness/references/permissions-template.md; then
-  ok "permissions-template.md allows changes.mjs"
-else
-  bad "permissions-template.md has no allow rule for changes.mjs"
-fi
+# Without an allow rule every call to these scripts would stop for a prompt.
+for script in opsx-apply-git/scripts/changes.mjs web-qa/scripts/api-request.mjs; do
+  if grep -qF "\"Bash(node \\\"/*/$script\\\" *)\"" skills/init-harness/references/permissions-template.md; then
+    ok "permissions-template.md allows ${script##*/}"
+  else
+    bad "permissions-template.md has no allow rule for ${script##*/}"
+  fi
+done
 # That command used to add openspec/config.yaml to every document. Now a
 # skill that doesn't read the file loses the project's rules without a word.
 for f in skills/opsx-propose-review/SKILL.md skills/opsx-propose-review/references/artifacts.md skills/opsx-update-review/SKILL.md; do

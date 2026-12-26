@@ -29,7 +29,8 @@ of once per commit.
    if the mapping isn't obvious.) No test run here — that's `pre-push`,
    below. Step 8b runs both of these names for real and stops the whole
    setup if either doesn't resolve, so a wrong guess here is caught during
-   setup rather than on the user's first commit.
+   setup rather than on the user's first commit. No `scripts.typecheck` in
+   the manifest (plain JavaScript) → the chain starts at lint.
 3. Configure `lint-staged` — in `package.json`'s `"lint-staged"` key, or a
    `.lintstagedrc.json` if the project already has one of those instead —
    to run the project's lint/format tooling against staged files only, e.g.

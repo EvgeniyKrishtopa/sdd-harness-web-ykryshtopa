@@ -1,6 +1,6 @@
 ---
 name: web-qa
-description: Manual QA pass on a change's UI flows in a real browser, using the Playwright MCP server. A must-pass gate with a fix loop, run once per change on its last task group, before code-review. Not applicable to changes with no user-facing surface.
+description: Checks a change on the running app — its UI flows in a real browser through the Playwright MCP server, its API endpoints with live requests to the local server. A must-pass gate with a fix loop, run once per change on its last task group, before code-review. Not applicable to changes that touch neither UI nor an endpoint.
 ---
 
 Run **Gate 3** of this project's review pipeline: web QA.
@@ -12,38 +12,39 @@ is green (typecheck/lint/tests pass), and **before** Gate 4 (code-review).
 Groups that aren't the last one skip this gate entirely — a full browser
 pass runs once per change, not once per group.
 
-## Applicability
+## Applicability — which passes run
 
-Only when the change touched user-facing UI/flows. If the diff is
-config/docs/CI-only, this gate is not applicable — say so and go straight to
-Gate 4.
+| The change's whole diff touches | Pass |
+| --- | --- |
+| user-facing UI | browser — this file |
+| code that answers requests: a controller, a route, a resolver, a webhook | API — **read `references/api-pass.md` and follow it** |
+| both | both on one server start, API first |
+| neither | none — say so, log `skipped`, go straight to Gate 4 |
+
+The API pass alone needs only the server steps, the environment check, the
+fix loop, the teardown and the log below. Its requests go through
+`node "${CLAUDE_PLUGIN_ROOT}/skills/web-qa/scripts/api-request.mjs"`.
 
 ## Read the stack manifest, then run the dev server as a scoped background process
 
 1. Read `.claude/harness.json` (written by `init-harness`) for `framework`,
-   `runCmd`, `scripts.dev`, `devServerUrl`, and the scenarios directory (see
-   "Replay recorded scenarios" below). Do not re-detect the
-   framework from config files or the package manager from lockfiles — that
-   duplicated logic is exactly what caused this skill to drift out of sync
-   with `init-harness` before (it didn't know about `next.config.mjs`). If
-   the manifest is missing, stop and tell the user to run `init-harness`
-   first — see
-   `${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/stack-detection.md`
-   for what it detects.
-2. Confirm Playwright's browsers are installed before starting anything:
+   `runCmd`, `scripts.dev`, `devServerUrl`, `apiUrl`, and the scenarios
+   directory (see "Replay recorded scenarios" below). Never re-detect the
+   stack here. If the manifest is missing, stop and tell the user to run
+   `init-harness` first.
+2. Browser pass only: confirm Playwright's browsers are installed first:
    `npx playwright install chromium` (add other engines only if
    this change's flows need them). On a machine that already has them this
    is a fast no-op; skipping it means Gate 3 fails on a missing browser
    binary instead of on an actual app defect.
 
-   This plugin's Playwright **MCP server** (distinct from the `playwright`
-   test/browser-automation package, if the project also has that as a test
-   dependency) stays resident for the whole session per `mcp-config.json`,
-   regardless of whether this gate ever runs — there's no supported
-   per-gate MCP toggle in this Claude Code version. Run often → install
+   This plugin's Playwright **MCP server** (not the `playwright` test
+   package) stays resident for the whole session per `mcp-config.json`,
+   whether or not this gate ever runs. Run often → install
    `@playwright/mcp` as a devDependency so `npx` skips a registry check each
    session; rarely → the README recommends disabling it via `/mcp`.
-3. Start the dev server **in the background** (`run_in_background` on the
+3. Run `curl -s <devServerUrl>` once and note whether something already
+   answers there. Then start the dev server **in the background** (`run_in_background` on the
    Bash tool, or the run harness's background-job equivalent) — never
    foreground, since `<runCmd> <scripts.dev>` (e.g. `yarn dev`, `npm run
    dev`, `pnpm dev`) is a long-lived process that would otherwise block the
@@ -56,11 +57,15 @@ Gate 4.
    startup (`Local: http://localhost:5174/`). Poll the background process's
    output for that line and parse the live URL out of it, bounded to ~30s at
    1-2s intervals — trusting `devServerUrl` risks QA-ing a stale server on
-   the configured port while this change's own sits elsewhere. No such line
-   in that window (crash, unfamiliar output) → stop, tear down (below), and
-   report the captured stdout/stderr as a Gate 3 failure; never guess a URL.
-5. Poll the real URL (`curl -s <url>`) for an HTML response before handing off to the
-   reviewer, bounded to ~60s at 1-2s intervals — don't let the QA pass start
+   the configured port while this change's own sits elsewhere. No such line:
+   - nothing answered before step 3's start and `devServerUrl` answers now →
+     use it, don't wait the window out: Nest and Express often print no address;
+   - something did answer before → stop: another program holds the port, and its
+     answers would pass for this change's. Name the port to the human;
+   - the process died → tear down (below) and report its output as a Gate 3
+     failure; never guess a URL.
+5. Poll the real URL (`curl -s <url>`) for a response (HTML for the browser
+   pass, any answer for the API pass) before handing off to the reviewer, bounded to ~60s at 1-2s intervals — don't let the QA pass start
    against a server that's still compiling, but also don't let a server that
    never comes up hang the gate forever. If the timeout is hit, tear down
    (below) and report it as a Gate 3 failure.
@@ -95,9 +100,8 @@ directory holds a recorded scenario file, run them first (0 tokens): `npx playwr
 filter; drop `|@local-stack` when `tests.integration.healthCheck` passes (its exit code only, output to `/dev/null`).
 
 This is the only part of this gate that checks flows the *current* diff
-didn't touch: cart changing what it hands off to checkout needn't show up
-in checkout's own diff, and the manual pass stays scoped to this change's
-diff, so nothing else here would re-open checkout on its own.
+didn't touch: a cart change can break checkout without showing up in
+checkout's own diff.
 
 - **Any failure here** feeds into the same fix loop as a manual-tester FAIL,
   below — a regression the replay catches is exactly as real as one the
@@ -172,10 +176,7 @@ maintenance debt, not a safety net.
 1. Ask (`AskUserQuestion` fits well here — one scenario, a clear yes/no) for
    each individually-passed flow, after the whole gate's fix loop has
    settled — don't ask mid-fix-loop about a flow that might still fail. A
-   flow that's one-off, purely cosmetic, or mostly asserted "eyeballed by the
-   model" content is a reasonable one to decline; a flow worth protecting
-   against exactly the March/April checkout-vs-cart regression above is a
-   reasonable one to keep. A flow whose requests reached a non-local host
+   one-off or purely cosmetic flow is a reasonable one to decline. A flow whose requests reached a non-local host
    names it in the question, and the human picks `@external`, untagged (an
    incidental host) or not recorded — `references/recording-rules.md` rule 3.
 2. On accept, write `<scenariosDir>/<flow-slug>.spec.ts` (kebab-case flow
@@ -213,11 +214,9 @@ maintenance debt, not a safety net.
 Stop the background dev server using the PID/job id captured at startup
 (e.g. `kill <pid>`) on **every** exit path out of this gate, not only the
 happy one: the fix loop settling (all-PASS, or an explicit human override),
-a startup/health-check timeout (steps 4-5 above), or the
-`web-qa-manual-tester` subagent erroring out before producing a verdict. A
-server left running past this gate leaks a process for the rest of the
-session and can collide with whatever the next gate or group needs on the
-same port.
+a startup/health-check timeout (steps 4-5 above), or the subagent erroring
+out before producing a verdict. A server left running collides with whatever
+the next gate or group needs on the same port.
 
 ## Log this gate's run
 
@@ -233,11 +232,11 @@ printf '%s\n' "$(jq -nc \
   --arg group "-" \
   --arg gate "web-qa" \
   --arg verdict "<clean|confirmed|skipped>" \
-  --arg skipReason "<UI not touched, when verdict is skipped; empty otherwise>" \
+  --arg skipReason "<UI and API not touched, when verdict is skipped; empty otherwise>" \
   --argjson durationMs <elapsed-ms> \
-  --argjson tokensTotal <subagent_tokens from the <usage> block, 0 when skipped> --arg tokensNote "<empty when tokensTotal is a real figure; why it is null otherwise>" \
-  --arg model "<model web-qa-manual-tester actually ran on>" \
-  --arg reviewConfidence "<high|low, from web-qa-manual-tester's own Output; empty when skipped>" \
+  --argjson tokensTotal <subagent_tokens from the <usage> block, both passes added up, 0 when skipped> --arg tokensNote "<empty when tokensTotal is a real figure; why it is null otherwise>" \
+  --arg model "<model the subagent actually ran on>" \
+  --arg reviewConfidence "<high|low, from the subagent's own Output; empty when skipped>" \
   --argjson fixIterations <total debug-loop attempts across every FAIL this run, 0 if none> \
   --argjson escalatedToHuman <true iff any debug-loop invocation this run hit maxFixAttempts> \
   '{ts:$ts,change:$change,group:$group,gate:$gate,verdict:$verdict,skipReason:$skipReason,durationMs:$durationMs,tokensTotal:$tokensTotal,tokensNote:$tokensNote,model:$model,reviewConfidence:$reviewConfidence,fixIterations:$fixIterations,escalatedToHuman:$escalatedToHuman}')" \

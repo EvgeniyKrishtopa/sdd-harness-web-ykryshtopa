@@ -85,7 +85,7 @@ minute, not a dump of the log.
         | sort_by(.ts) | last // empty'
    ```
    A `skipped` verdict always carries one of the closed-list reasons already
-   written elsewhere in this pipeline — `UI not touched`, `docs only`,
+   written elsewhere in this pipeline — `UI and API not touched`, `docs only`,
    `small change`, `harness config unchanged`, or `no risk signals` — print
    it verbatim next to the verdict. A log written before 0.10.2 carries the
    same reasons in Russian; print those verbatim too. No matching line for a gate → say

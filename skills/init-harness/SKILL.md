@@ -1,6 +1,6 @@
 ---
 name: init-harness
-description: Scaffolds this harness into a repository, and upgrades a repository an earlier version of the plugin already set up. Detects the project's framework (Vite or Next.js) and package manager, seeds openspec/config.yaml with the project's context and artifact rules so changes are drafted knowing what this project is, writes .claude/docs/git-conventions.md and review-gates.md, writes the single-source-of-truth .claude/harness.json manifest every other skill and hook reads, creates or appends a pointer block to CLAUDE.md/AGENTS.md so that documentation and the auto-commit override are actually discoverable, merges permissions and .claudeignore into the target repo, and installs native git pre-commit/pre-push hooks (Husky), then proves the detected typecheck/lint/test scripts actually run and pass before declaring the repo configured. This plugin's Claude Code hooks apply automatically and need no per-project copy. Use when adding this harness to a new or existing web project, and again after "/plugin update" — "set up the harness", "init the harness here", "I just updated the plugin", "bring this repo up to the new harness version".
+description: Scaffolds this harness into a repository, and upgrades a repository an earlier version of the plugin already set up. Works for any web app or Node server with one package.json. Detects the framework and package manager, seeds openspec/config.yaml with the project's context and artifact rules so changes are drafted knowing what this project is, writes .claude/docs/git-conventions.md and review-gates.md, writes the single-source-of-truth .claude/harness.json manifest every other skill and hook reads, creates or appends a pointer block to CLAUDE.md/AGENTS.md so that documentation and the auto-commit override are actually discoverable, merges permissions and .claudeignore into the target repo, and installs native git pre-commit/pre-push hooks (Husky), then proves the detected typecheck/lint/test scripts actually run and pass before declaring the repo configured. This plugin's Claude Code hooks apply automatically and need no per-project copy. Use when adding this harness to a new or existing web project, and again after "/plugin update" — "set up the harness", "init the harness here", "I just updated the plugin", "bring this repo up to the new harness version".
 ---
 
 Run this when adding the harness to a repository, and again after the plugin
@@ -85,9 +85,9 @@ Version drift is *detected* automatically (Gate 6, checklist item 6) and
 ## Step 1 — detect the project
 
 Follow `references/stack-detection.md` for the full procedure: package
-manager (lockfile), framework (config file, including the `vite.config.mts`/
-`.mjs` and `next.config.mjs` variants), test runner, build output directory,
-default dev server URL, and the script-name mapping. This is the single
+manager (lockfile), framework (config file, else dependencies; an unknown one
+is a question, never a stop), test runner, build output directory, dev server
+and API addresses, and the script-name mapping. This is the single
 detection procedure every other skill and hook defers to via the manifest
 Step 8 writes below — don't inline a shorter or different version of it here
 or anywhere else.
@@ -280,9 +280,9 @@ or stash first; a lint failure from their own uncommitted work would be
 blamed on the harness).
 
 **Read `references/toolchain-proof.md` now and follow it.** Its checks, in
-order: (1) `scripts.typecheck`, `scripts.lint`, `scripts.testCoverage` name
-real `package.json` keys — a mismatch is fixed in *both* the manifest and
-the `.husky/` hook; (2) typecheck and lint exit 0; (3) the tests run and at
+order: (1) `scripts.typecheck` (TypeScript only), `scripts.lint`,
+`scripts.testCoverage` name real `package.json` keys — a mismatch is fixed in
+the manifest *and* the hook; (2) typecheck and lint exit 0; (3) the tests run and at
 least one passes — read the count, `--passWithNoTests` makes an empty run
 look green; (4) any of the three not satisfied → stop the whole run, leaving
 `harnessVersion` and `toolchainVerifiedAt` unwritten. Services down for the

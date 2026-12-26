@@ -29,7 +29,7 @@ leaving any rule the project added itself untouched.
 
 1. **`context:`** — a block scalar. Fill the technical half from what Step 1
    already detected: framework, package manager, test runner, build output
-   directory, dev server URL, and the top-level source layout. Do not invent
+   directory, dev server and API addresses, and the top-level source layout. Do not invent
    anything here; every line is a fact already in hand.
 2. Then ask the user, **once**, for three to five lines on what the project
    actually is — its domain, who uses it, the nouns that matter. This is the

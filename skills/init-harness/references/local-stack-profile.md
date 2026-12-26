@@ -118,8 +118,11 @@ with the end-to-end layer and writes the `preflight` key only for the
 script it wrote itself (`references/test-layers.md`).
 
 The first lines load the app's settings the way its dev server does. They
-are the only part that depends on the framework — on Vite, use these instead
-of the `@next/env` ones, and read the settings from `env`, not `process.env`:
+are the only part that depends on the framework. An app that loads `.env`
+with `dotenv` or Nest's `ConfigModule` needs one line instead of the
+`@next/env` ones: `process.loadEnvFile()`, built into Node. An app that gets
+its settings from outside needs none. On Vite, use these, and read the
+settings from `env`, not `process.env`:
 
 ```js
 import { loadEnv } from 'vite'

@@ -18,7 +18,8 @@ by design (see below).
   (or `enabled: false`) still invokes it, but it stops at its own key check
   before reaching this gate. Either way, no scaffold-review line is logged.
 - **Gate 3 — web-qa**, on the last group only, if the change touched
-  user-facing UI. Must-pass with a fix loop, not CONFIRMED/PLAUSIBLE.
+  user-facing UI (checked in a real browser) or an API endpoint (checked with
+  live requests). Must-pass with a fix loop, not CONFIRMED/PLAUSIBLE.
 - **Gate 4 + Gate 5 — code-review**, once per run: correctness/
   simplification and test-coverage gaps in one delegation (same diff, one
   spawn). For a judgement-heavy run this is that one group's diff; for an
@@ -70,12 +71,13 @@ change as a whole — not any one of them in isolation:
    add a vulnerable package in the first place (`permissions.deny` blocks
    every package manager's install commands), so this is the check for what
    was already in the lockfile, including transitively.
-3. **System** — Gate 3 (`web-qa`), a real-browser pass over the change's
-   whole diff, run once on the last task group before Gate 4 *if the change
-   touched user-facing UI*; not applicable to a change that didn't (e.g.
-   backend/API-only), in which case Static and Runtime are the whole
-   contract for that change. Like the first two layers, it now leaves files
-   behind: a passed flow the human agreed to keep is saved as a
+3. **System** — Gate 3 (`web-qa`), a pass over the change's whole diff on
+   the running app, once on the last task group before Gate 4: a real browser
+   *if the change touched user-facing UI*, live requests to the local server
+   *if it touched an API endpoint*, both if both. Not applicable to a change
+   that touched neither, in which case Static and Runtime are the whole
+   contract for that change. The browser pass leaves files behind, like the
+   first two layers: a passed flow the human agreed to keep is saved as a
    `@playwright/test` scenario under `tests.e2e.dir` (default
    `tests/web-qa-scenarios`), and every later
    Gate 3 run replays the accumulated set before its own click pass. Those

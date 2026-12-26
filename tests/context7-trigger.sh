@@ -39,6 +39,12 @@ fires "an import" "$(scan src/page.tsx 'import { useRouter } from "next/navigati
 fires "a name after code on the same line" "$(scan src/a.ts 'const x = 1; // next/navigation')"
 fires "a private class field" "$(scan src/a.ts '  #data = use(promise);')"
 
+fires "React.use()" "$(scan src/a.ts 'const x = React.use(ctx);')"
+fires "a Nest package (0.17.0)" "$(scan src/auth.module.ts "import { JwtModule } from '@nestjs/jwt';")"
+fires "a server security library (0.17.0)" "$(scan src/main.ts 'server.register(helmet());')"
+quiet "what every server file imports (0.17.0)" "$(scan src/a.ts "import { Injectable } from '@nestjs/common'; import express from 'express';")"
+quiet "Express's use() is not React's (0.17.0)" "$(scan src/a.ts "app.use(cors()); router.use(auth);")"
+
 echo "-- Markdown and comment lines don't --"
 quiet "a README" "$(scan README.md 'We use next/navigation and useTransition.')"
 quiet "a nested .md" "$(scan docs/guide/routing.md 'next/router is gone')"

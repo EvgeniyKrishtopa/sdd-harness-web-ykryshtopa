@@ -49,8 +49,7 @@ are still open.
 criterion or edge case genuinely has no test covering it, or an existing
 assertion is so loose it would pass even if the implementation were wrong
 (e.g. asserting a function was called, not what it was called with).
-**PLAUSIBLE** means a test could be more thorough but the core behavior is
-covered.
+**PLAUSIBLE** means the core behavior is covered, just not thoroughly.
 
 ## Disabled rules
 
@@ -81,34 +80,36 @@ a human disputes by it, `disabledRules` switches it off.
 4. **CR-04 — Efficiency** — obviously wasteful patterns (re-computing in a
    render loop, an O(n²) where O(n) is trivial) — not micro-optimization
    hunting.
-5. **CR-05 — Observability** (PLAUSIBLE-only — this is judgement about the
-   application being built, never a CONFIRMED correctness bug):
-   - error handling that logs only the caught message, with no stack trace
-     and no surrounding state (which request, which record, which input);
-   - a critical user path this diff touches (auth, payment, any irreversible
-     action) with no log checkpoint anywhere between its entry and its exit.
+5. **CR-05 — Observability** (PLAUSIBLE only): error handling that logs just
+   the caught message, with no stack trace and no state (which request, which
+   record); a critical path this diff touches (auth, payment, anything
+   irreversible) with no log line between its entry and its exit.
 6. **CR-10 — Effect cleanup and lifecycle leaks** — a subscription, timer,
    event listener, or in-flight request started in an effect with nothing
-   tearing it down; a state update firing after the component that owns it
-   is gone. A linter sees the dependency array; it does not see whether the
-   effect returns a cleanup function.
+   tearing it down; a state update firing after its component is gone.
 7. **CR-11 — Unstable references across a component boundary** (PLAUSIBLE by
    default — this is about render cost, not breakage): an object, array, or
    function rebuilt every render and handed to a context value or a
-   memoized descendant's prop — seeing it takes reading two or three files
-   at once, which a lint rule can't do. CONFIRMED only when that unstable
-   reference sits in an effect's own dependency array and causes an infinite
-   render loop — that is a failure, not a cost.
-8. **CR-12 — Server/client boundary** — read the `framework` value the
-   calling skill passes in context; apply this rule only when it is Next.js,
-   never on any other value, not even a PLAUSIBLE remark: a server-only
+   memoized descendant's prop. CONFIRMED only when that unstable reference
+   sits in an effect's own dependency array and causes an infinite render
+   loop — that is a failure, not a cost.
+8. **CR-12 — Server/client boundary** — only when the `framework` value you
+   were given is Next.js, not even a PLAUSIBLE remark on any other: a server-only
    module pulled into client code, a server action missing its permission
    check, or an environment value leaked into the client bundle. CONFIRMED
    when the leak is traceable — name the secret or action and the import
    chain carrying it.
 
-CR-10 to CR-12 are the only three on purpose: a rule earns a place here only
-when it can't be a lint rule (the rest: `linter-ruleset.md` in init-harness).
+9. **CR-15 — Server request handling** — only for code that answers requests
+   on a server: one request's data kept where another sees it (a module
+   variable, a field of a singleton service); writes that must succeed
+   together with no transaction; a query inside a loop over rows, or a list
+   with no limit; an error that never reaches the caller (an async handler in
+   Express 4, a stream with no `error` listener). CONFIRMED when you can name
+   the request that goes wrong; a missing limit alone is PLAUSIBLE.
+
+A rule earns a place here only when it can't be a lint rule (the rest:
+`linter-ruleset.md` in init-harness).
 
 ### Gate 5 — test coverage
 
@@ -162,7 +163,7 @@ it. Otherwise check:
    an `integration` row satisfied by a unit test with its dependencies
    stubbed out, say — is a **CONFIRMED** finding: name the requirement, the
    level asked for, and what the test actually exercises. A *higher*-level
-   test is never a finding, same as CR-06's floor-not-ceiling rule. No plan
+   test is never a finding. No plan
    to check against — say so and skip, rather than guessing a level from
    the test's filename.
 6. **CR-14 — A new flow or service boundary with no test** (PLAUSIBLE only,
@@ -173,8 +174,8 @@ it. Otherwise check:
    in an existing flow) that no scenario in the given directory walks — one
    tagged with this change, or listing the flow's page in `// pages:` — and
    that is in neither `recordedFlows` nor `declinedFlows`. Name it in words
-   ("sign-in by magic link"). Told web-qa never ran in this change → a new
-   flow is still this finding: the change was judged UI-free and isn't.
+   ("sign-in by magic link"). web-qa never ran in this change → still this
+   finding: the change was judged UI-free and isn't.
    **Boundaries:** a new lowest function that itself calls a local-stack
    service's client (the definition file you are given) with no
    `*.integration.test.ts` calling it; name the file and function. A test
@@ -190,8 +191,7 @@ skipped per above). Each section lists its findings (CONFIRMED/PLAUSIBLE),
 explicitly if a section is clean. For Gate 5, also state the measured
 coverage delta if you can determine it.
 
-State `context7Lookups: <n>`, the number of `query-docs` calls you made.
-Also state `reviewConfidence: high` or `reviewConfidence: low` for the
+State `context7Lookups: <n>`, your number of `query-docs` calls. Also state `reviewConfidence: high` or `reviewConfidence: low` for the
 review as a whole (both gates together), plus one line naming why when
 `low` (not enough context, the diff calls into a module you weren't shown,
 an external service call you can't verify by reading). This is confidence
