@@ -58,7 +58,7 @@ leaves everything else alone. What it does on each version is listed in
 `CHANGELOG.md` under **Upgrade**.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.15.0"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.16.0"`.
 
 ---
 

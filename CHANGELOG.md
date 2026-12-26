@@ -9,6 +9,38 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.16.0
+
+- **The OpenSpec package is no longer needed.** The plugin writes a change's
+  documents, checks them and archives them itself. The `openspec/` folder,
+  the file format and the common description of the system in
+  `openspec/specs/` stay, so old changes and unfinished ones work as they are.
+- `opsx-propose-review` writes the documents by its own short instructions.
+  It reads the project's description and rules from `openspec/config.yaml`
+  itself, and so does `opsx-update-review`.
+- A spec edit that doesn't fit `openspec/specs/` is found before the spec
+  review. It used to show up only at archiving, with the code already merged.
+- Archiving is done by the new script `changes.mjs`. If anything doesn't
+  fit, it says why and changes no file. Where it differs from OpenSpec on
+  purpose:
+  - an unticked task stops it, unless you call the task obsolete;
+  - a scenario can be dropped: put the old requirement under REMOVED and the
+    new text under ADDED;
+  - removing an area's last requirement removes its file;
+  - a heading without `Requirement:` is refused instead of being lost.
+- `init-harness` creates only `openspec/config.yaml`: no package, no extra
+  skills, no machine-wide setting.
+- OpenSpec's `explore` skill goes away with the package and has no
+  replacement: talk the idea through in a normal session.
+- Needs Node 22.22.1 or newer. The current `lint-staged` already needed it;
+  the README said 22.20.0.
+
+**Upgrade** — run `init-harness`. It finds what OpenSpec left in the project
+and asks once whether to remove it. "Yes" removes OpenSpec's own skills and
+commands through git and prints the command that removes the package. "Keep it"
+is fine too. In a team, update the plugin for everyone first: versions
+before 0.16.0 stop working without the package.
+
 ## 0.15.0
 
 - New skill `security-audit` with its own agent, `security-auditor`: a deep
