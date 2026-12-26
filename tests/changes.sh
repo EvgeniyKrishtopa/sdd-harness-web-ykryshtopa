@@ -191,6 +191,13 @@ if [ -z "$BIN" ]; then
   has "a change without spec edits is archived" "$(archive)" "demo has no spec edits"
   is "...and the spec stays" "$(cat "$A")" "$BASE"
 
+  echo "-- the examples the agent copies --"
+  DOC="$ROOT/skills/opsx-propose-review/references/artifacts.md"
+  example() { awk -v h="## $1." 'index($0, h) == 1 {in_part=1} in_part && /^```$/ {exit} show {print} in_part && /^```md$/ {show=1}' "$DOC"; }
+  project "" "$(example 2)"; example 4 >"$C/tasks.md"
+  is "the spec example merges as it is" "$(node "$S" check --change demo 2>&1)" "$(printf 'auth: added "CSV export"\nchanges.mjs: demo fits openspec/specs/')"
+  has "the task example is counted" "$(node "$S" list)" "demo: 0/4 tasks done"
+
   echo "-- bad calls --"
   code() { node "$S" "$@" >/dev/null 2>&1; echo $?; }
   is "no command" "$(code)" 2

@@ -17,7 +17,7 @@ its wording differs from this one: the project may have written its own.
 ````markdown
 # Deferred items
 
-Spec points that a finished task group did **not** fully deliver: blocked, skipped by decision, or no longer relevant. Each one is recorded here so it outlives `openspec archive`, which moves the change folder and its `tasks.md` out of sight.
+Spec points that a finished task group did **not** fully deliver: blocked, skipped by decision, or no longer relevant. Each one is recorded here so it outlives the archive, which moves the change folder and its `tasks.md` out of sight.
 
 The path is fixed at `docs/deferred.md`; `opsx-apply-git` reads and writes it here and has no setting to move it.
 

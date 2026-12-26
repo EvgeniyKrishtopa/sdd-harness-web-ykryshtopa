@@ -612,6 +612,26 @@ for s in opsx-propose-review opsx-update-review architecture-review; do
   fi
 done
 
+# The plugin writes and archives a change by itself (0.16.0). A call to the
+# OpenSpec command left in a skill would fail in every project without the
+# package. init-harness still installs it, so it is left out for now.
+openspec_calls="$(grep -rnE 'npx[^`]*openspec|(^|[^/[:alnum:]_-])openspec (archive|config|init|instructions|list|new|show|status|update|validate)([^[:alnum:]]|$)' \
+  skills agents hooks 2>/dev/null | grep -v '^skills/init-harness/')"
+if [ -n "$openspec_calls" ]; then
+  bad "the OpenSpec command is still called at: $(printf '%s' "$openspec_calls" | cut -d: -f1,2 | tr '\n' ' ')"
+else
+  ok "no skill outside init-harness calls the OpenSpec command"
+fi
+# That command used to add openspec/config.yaml to every document. Now a
+# skill that doesn't read the file loses the project's rules without a word.
+for f in skills/opsx-propose-review/SKILL.md skills/opsx-propose-review/references/artifacts.md skills/opsx-update-review/SKILL.md; do
+  if grep -q '`openspec/config.yaml`' "$f"; then
+    ok "$f reads openspec/config.yaml"
+  else
+    bad "$f never names openspec/config.yaml, so the project's context and rules are lost"
+  fi
+done
+
 # The security audit (0.15.0) is pinned to Opus at xhigh effort, and it is
 # never a step of the change process: nothing else in the plugin may call it.
 # The manifest schema is the one file allowed to name it -- it lists the rule
