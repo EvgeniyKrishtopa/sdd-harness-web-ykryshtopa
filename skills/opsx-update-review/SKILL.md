@@ -21,15 +21,21 @@ Revise an existing OpenSpec change and re-validate it.
    never untick or reword a done task in step 2. Add a new unchecked group,
    `## <next number>. Rework: <what>`: without it `opsx-apply-git` has
    nothing to implement.
-2. Apply the requested revision to the relevant artifact(s)
-   (`proposal.md`/`design.md`/specs/`tasks.md`).
+2. Read `openspec/config.yaml` — its `context` and every `rules.*` bind the
+   edited text too, and nothing else feeds them to you — and
+   `${CLAUDE_PLUGIN_ROOT}/skills/opsx-propose-review/references/artifacts.md`
+   for the format. Then apply the requested revision to the relevant
+   artifact(s) (`proposal.md`/`design.md`/specs/`tasks.md`).
 3. Re-run whichever gates the revision touches, in this order — same as
    `opsx-propose-review`'s own sequence:
    - Changed `design.md` → re-run **`architecture-review`** (Gate 1) first.
    - Changed any artifact → then re-run **`spec-clarify`** — the revision
      itself may have introduced a new fork, and a change that already
      resolved ambiguities once is not exempt from raising new ones on a
-     later edit — and only then **`spec-review`** (Gate 2), which will also
+     later edit. Changed anything in `specs/` → check that it still fits the
+     common description, and fix what the check names:
+     `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/changes.mjs" check --change <change>`.
+     Only then **`spec-review`** (Gate 2), which will also
      re-classify any `tasks.md` groups that changed shape.
 4. Do not silently skip re-classification just because the change already
    had marks from a previous pass — a revised group may have shifted from

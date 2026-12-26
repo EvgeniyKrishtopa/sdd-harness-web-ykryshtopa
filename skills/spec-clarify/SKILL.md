@@ -12,7 +12,7 @@ Finding ambiguity and resolving it are two separate steps.
 ## Trigger
 
 Called by `opsx-propose-review`, between its artifact-generation step and its
-`spec-review` step, once every artifact is `status: "done"`. Called again by
+`spec-review` step, once every document is written. Called again by
 `opsx-update-review` whenever a revision touches any artifact — a fix to one
 ambiguity can introduce another, so a change that's been edited is swept
 again rather than trusted from its first pass.

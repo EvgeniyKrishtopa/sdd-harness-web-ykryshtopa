@@ -37,13 +37,13 @@ read `references/ci-probes.md` before any task that must push failing code.
    for what it detects and why this skill doesn't duplicate that logic.
 3. Parent already merged into main? **Read `references/parent-branch.md`.**
 
-## 2. Standard OpenSpec selection and context
+## 2. Select the change and read it
 
-1. Sync the parent (§3), select the change (explicit name, inferred, or ask via `AskUserQuestion`), then follow "Where the spec is" in `references/parent-branch.md`. An unmerged spec never holds the code back.
-2. `npx --no-install openspec status --change "<name>" --json` for schema and progress.
-3. `npx --no-install openspec instructions apply --change "<name>" --json` for context files
-   and the task list.
-4. Read only the slice of `contextFiles` this run actually needs, not the
+1. Sync the parent (§3), select the change (explicit name, inferred, or ask via `AskUserQuestion`; `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/changes.mjs" list` shows the open ones), then follow "Where the spec is" in `references/parent-branch.md`. An unmerged spec never holds the code back.
+2. The change is the folder `openspec/changes/<name>/`; the boxes in its
+   `tasks.md` are its progress. No `tasks.md` → the plan isn't finished: stop
+   and name `opsx-propose-review`.
+3. Read only the slice of that folder this run actually needs, not the
    whole set on every invocation (cost-optimization #42) — a long change
    re-reading its full proposal/design/every capability's spec on every
    single run, when a given run only ever touches one or two groups, spends
@@ -52,10 +52,10 @@ read `references/ci-probes.md` before any task that must push failing code.
      the isolated/judgement-heavy marks, and read any `blocked` task marks.
    - `proposal.md` / `design.md` — only on this change's very first run (no
      group anywhere in `tasks.md` is committed yet), or on a `Rework:` group, or later if a group's own ambiguity genuinely requires re-checking the original intent — not by default on every subsequent run of an already-in-progress change.
-   - The spec file(s) under `contextFiles` that cover the group(s) this run
+   - The `specs/<area>/spec.md` file(s) that cover the group(s) this run
      is about to implement (§3 determines which) — not the full spec set for
      a change that spans capabilities this run isn't touching.
-   - Anything else under `contextFiles` — read on demand only if a specific
+   - Anything else in the folder — read on demand only if a specific
      question comes up mid-run, not upfront.
    - `ui-plan.md`, before writing component code — **read `references/ui-plan-read.md` now and follow it.**
 

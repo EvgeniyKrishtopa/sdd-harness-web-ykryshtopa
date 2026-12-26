@@ -41,9 +41,8 @@ neighboring step, that step is scoped wrong.
    Never infer on your own that a change needs a scaffold just because the
    marker is absent.
 3. Read this change's `design.md` (boundaries, module composition, sequence
-   diagrams) and the spec files listed under `contextFiles`
-   (`npx --no-install openspec instructions apply --change "<name>" --json`). Read `tasks.md`
-   too — required: the file map below must cover exactly the files the
+   diagrams) and its spec files, `openspec/changes/<change>/specs/**/spec.md`.
+   Read `tasks.md` too — required: the file map below must cover exactly the files the
    tasks are about to touch, and nothing beyond them.
 4. Draw the file map: path, responsibility, export. Take paths from this
    project's own conventions — how its existing modules are actually laid

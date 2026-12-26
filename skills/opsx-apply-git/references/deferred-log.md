@@ -1,7 +1,7 @@
-# `docs/deferred.md` — the log that outlives `openspec archive`
+# `docs/deferred.md` — the log that outlives the archive
 
 Read this before any commit that finishes a group, writes a `blocked`
-marker, or archives a change. `openspec archive` moves the change folder,
+marker, or archives a change. Archiving moves the change folder,
 and with it `tasks.md`'s `blocked` markers and notes, out of sight. This log
 lives in `docs/`, so an open point stays visible after the archive.
 
@@ -55,7 +55,7 @@ that commit.
 
 ### 3. The change is archived
 
-In §5, after `openspec archive` and before the `chore: archive` commit: if
+In §5, after the change is moved to the archive and before the `chore: archive` commit: if
 `docs/deferred.md` has a `## <change-slug>` heading, add one line right
 under it:
 
@@ -63,7 +63,7 @@ under it:
 Archived at `openspec/changes/archive/<date>-<change-slug>/`.
 ```
 
-Take the real folder name from `ls openspec/changes/archive/`. Leave every
+Take the real folder name from the last line `changes.mjs archive` printed. Leave every
 entry's Status as it is: an open entry stays open after the archive, which
 is the reason this file exists. Include the file in the archive commit. No
 heading for this change → don't touch the file.

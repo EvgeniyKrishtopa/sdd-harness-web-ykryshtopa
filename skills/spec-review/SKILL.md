@@ -7,8 +7,9 @@ Run **Gate 2** of this project's review pipeline: spec review.
 
 ## Trigger
 
-Every artifact required by the OpenSpec schema is `status: "done"` (for the
-`spec-driven` schema: proposal + design + specs + tasks all complete).
+The change is fully drafted: `proposal.md`, `design.md` and `tasks.md` exist
+and are filled in, and every capability `proposal.md` lists has its
+`specs/<area>/spec.md`. A proposal that lists none needs no `specs/`.
 
 ## Action
 
@@ -50,10 +51,9 @@ Every artifact required by the OpenSpec schema is `status: "done"` (for the
 5. **Readiness checklist — assemble and print always, clean run or not.**
    Five conditions, each named individually when unmet — never a generic
    "not ready":
-   1. **Every required artifact is `status: "done"`** — re-confirm directly
-      against `proposal.md`/`design.md`/the spec deltas/`tasks.md`, the
-      same signal this skill's own Trigger already relies on; name
-      whichever one isn't.
+   1. **Every required document is written** — re-confirm the Trigger's own
+      condition directly against the files; name whichever one is missing or
+      still holds a placeholder.
    2. **Every `FR-`/`NFR-` identifier is traced** — reuse step 4's own
       result: pass, name the orphan identifier or task, or
       **"traceability unavailable"** under the same rule as step 4.

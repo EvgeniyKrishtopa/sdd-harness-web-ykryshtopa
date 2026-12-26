@@ -20,17 +20,17 @@ it ready to implement.
    First check whether `openspec/` exists at all (`test -d openspec/`, 0
    tokens, no command invoked) — if it doesn't, there's nothing to check
    yet; skip straight to step 1, which stops and tells the user to run
-   `init-harness` first. Only once it exists, run `npx --no-install openspec list` (or,
-   if unavailable, list `openspec/changes/*/` directories and exclude
-   `archive/`) to check for a change already proposed but not yet archived.
+   `init-harness` first. Only once it exists, run
+   `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/changes.mjs" list`.
+   Its `Changes:` are proposed but not yet archived; the areas below them are
+   for step 3.
    A spec still in review is not in the working tree: an open
    `chore/spec-<change>` PR (`gh pr list`, unless `forge` is `"other"`)
    counts as one too:
    - **None found** → continue silently to step 1. Asking on every clean
      proposal would just be noise.
-   - **The command itself errors** (not "no changes" — a real failure:
-     network, a corrupted `openspec/` state, anything else) → surface the
-     error to the user and stop; don't guess which case it was.
+   - **The command itself errors** (not "no changes" — a real failure) →
+     surface the error to the user and stop; don't guess which case it was.
    - **One or more found** → name the change(s) and ask via
      `AskUserQuestion`, offering three options — none of them a hard block:
      1. **Continue the existing change** — stop this flow here and point the
@@ -57,8 +57,8 @@ it ready to implement.
         allowed to make; the point of this check is to make it a choice, not
         to forbid it.
 1. If `openspec/` doesn't exist yet in this repo, stop and tell the user to
-   run `init-harness` first — this skill assumes OpenSpec is already
-   initialized.
+   run `init-harness` first — it writes `openspec/config.yaml`, which step 3
+   needs.
 2. **Size assessment (deterministic, before any artifact exists).** Read the
    change as the user just described it and answer three purely observable
    questions — no judgement about how hard it sounds:
@@ -94,9 +94,11 @@ it ready to implement.
    existing modules still doesn't need a scaffold. No separate question to
    the human here; this is computed silently, the same way the route
    questions above are.
-3. Run the vendored `openspec` proposal flow (`npx --no-install openspec` CLI, or the
-   vendored `openspec-propose` skill if this project has one) to
-   generate the full artifact set: proposal, `design.md`, specs, `tasks.md`.
+3. **Write the documents.** Read `references/artifacts.md` and follow it: it
+   starts with `openspec/config.yaml`, whose `context` and `rules` reach the
+   documents only if you read them, and gives the format of `proposal.md`,
+   `specs/<area>/spec.md`, `design.md` and `tasks.md`, in that order. Never
+   use an `openspec-propose` skill the project may still have.
    As soon as the change's folder exists, write step 2's route verdict as
    the first line of `openspec/changes/<change>/.route` (`short` or `full`),
    followed by a `# ` comment recording the three route answers for audit.
@@ -108,13 +110,18 @@ it ready to implement.
    directly — both are a starting point, not a verdict.
 4. Once `design.md` exists, invoke the **`architecture-review`** skill
    (Gate 1) against it — it reads `.route` itself to decide how deep to go.
-5. **Short route only skips this step.** Once every artifact is `status:
-   "done"`, invoke the **`spec-clarify`** skill against the whole change —
+5. **Short route only skips this step.** Once every document is written,
+   invoke the **`spec-clarify`** skill against the whole change —
    it sweeps for ambiguous wording and resolves every finding with the user
    (edit on the spot, or defer to `proposal.md`'s Open Questions with an
    owner and due date) before the change reaches the next step. A change
    with nothing ambiguous passes this silently.
-6. Invoke the **`spec-review`** skill (Gate 2) against the whole change —
+6. Check that the spec edits fit the common description:
+   `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/changes.mjs" check --change <change>`.
+   It writes nothing. A refusal names the reason → fix this change's
+   `specs/` and run it again; without this the mistake shows up only at
+   archiving, when the code is already merged. Then
+   invoke the **`spec-review`** skill (Gate 2) against the whole change —
    this also classifies every `tasks.md` group as isolated/judgement-heavy;
    it too reads `.route` itself for depth.
 7. If either gate raises a CONFIRMED finding, pause and let the user decide
@@ -141,7 +148,8 @@ it ready to implement.
    With Claude Design as the project's mockup tool `ui-plan` writes a brief
    and ends the turn. That is a wait, not a failure: when the user sends the
    link, finish `ui-plan`, then go on to step 10.
-10. Read `openspec/changes/<change>/.scaffold`'s first line for the report,
+10. `specs/` was edited after step 6 → run its check again. Then read
+    `openspec/changes/<change>/.scaffold`'s first line for the report,
     then **open the spec PR** — read `references/spec-pr.md` and follow it.
     The order matters: that file leaves the working tree with the branch.
 11. On a clean pass (or PLAUSIBLE-only), report: change name, artifact
