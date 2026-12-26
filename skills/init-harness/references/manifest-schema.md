@@ -195,8 +195,8 @@ Merge into the file Step 2d already started (it may already contain just the
 - `openspec` — already written by Step 2d; carry it over unchanged.
 - `disabledRules` — an array of rule codes (`"CR-07"`, `"SR-02"`, `"DR-03"`,
   ...) this project has switched off, keyed against the permanent codes
-  listed in `agents/code-reviewer.md`, `agents/spec-reviewer.md`, and
-  `agents/deep-reviewer.md`. Seed it as an
+  listed in `agents/code-reviewer.md`, `agents/spec-reviewer.md`,
+  `agents/deep-reviewer.md`, and `agents/security-auditor.md`. Seed it as an
   empty array; a user edits this list directly when one rule proves
   consistently unhelpful for their project — no separate prompt for it, the
   same don't-ask-unless-raised treatment as `trivialDiffThreshold` above.
@@ -267,7 +267,8 @@ Merge into the file Step 2d already started (it may already contain just the
   than three flows, `web-qa` runs it on `sonnet` instead — see
   `skills/web-qa/SKILL.md` "Action". Only depart from the seeded
   defaults if the user asks for a different tier or doesn't have access to
-  one of these models.
+  one of these models. `security-auditor` (0.15.0) has no key on purpose: its
+  own frontmatter fixes the model and the effort.
 
   **Values are short names only (0.12.0): `sonnet`, `opus`, `haiku`,
   `fable`** — exactly what the `Agent` tool's `model` parameter accepts.

@@ -517,6 +517,25 @@ Integration tests written with the code (0.11.0, `opsx-apply-git`
 24. With `makerChecker.enabled`, step 21's file comes from `test-author`,
     and the implementing session writes no test.
 
+## 7a. `security-audit` — on demand only
+
+In the toy project, plant three things: a route handler that returns a record
+by the id from the URL with no owner check, a committed and later deleted
+`.env` with a fake key, and a handler that looks unprotected but is covered by
+middleware.
+
+1. `/security-audit`: the agent must run on Opus at `xhigh` effort (check the
+   agent's line in the transcript), report the first two as CONFIRMED, and
+   the third as `low` at most (a second check inside the handler), never as an
+   open hole. The key's value must not appear anywhere in the output, and
+   every finding keeps its `SA-` code.
+2. The report ends with **Not covered** and `reviewConfidence`; `git status`
+   shows no new or changed files, and `.claude/harness-log/` has no new line.
+3. `/security-audit <path>` and `/security-audit branch`: the entry points in
+   the report belong to that scope and to what it calls.
+4. A normal `opsx-apply-git` run on a change that touches sign-in:
+   `deep-reviewer` runs, `security-auditor` does not.
+
 ## 8. Gate 6 — harness-review
 
 1. Edit `.claude/docs/review-gates.md` by hand to say something false

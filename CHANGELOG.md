@@ -9,6 +9,21 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.15.0
+
+- New skill `security-audit` with its own agent, `security-auditor`: a deep
+  security audit of the whole project, one area (`/security-audit
+  src/payments`) or the branch (`/security-audit branch`). It lists every
+  entry point, traces each one to the data, tries to disprove its own
+  findings, and reports the attack, the damage, the fix and the test for each.
+  Rules `SA-01`…`SA-13`, switched off through `disabledRules` like the others.
+- It always runs on Opus at `xhigh` effort, so it is slow and costly.
+- It is not a step of the workflow. No skill or hook calls it, it blocks
+  nothing, changes no files and writes nothing to the harness log. The
+  security check inside `code-review` works as before.
+
+**Upgrade** — nothing to run.
+
 ## 0.14.0
 
 - Mockups can be made in Claude Design. Choose it in `/design-system`, and
