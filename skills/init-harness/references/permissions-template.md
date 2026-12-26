@@ -6,15 +6,19 @@ inside it. Never overwrite an existing `permissions` block wholesale; merge
 array entries, de-duplicating.
 
 Substitute `{{PACKAGE_MANAGER}}` with the detected command (`yarn`/`npm run`/
-`pnpm`), `{{BUILD_DIR}}` with `dist` (Vite) or `.next` (Next.js),
-`{{SERVE_SCRIPT}}` with the framework's serve-the-build script (`preview` for
-Vite, `start` for Next.js), `{{LOCKFILE}}` with the detected lockfile
+`pnpm`), `{{BUILD_DIR}}` with the manifest's `buildDir` (none → drop the line),
+`{{SERVE_SCRIPT}}` with the project's serve-the-build script (`preview` for
+Vite, `start` for Next.js, `start:prod` for Nest), `{{LOCKFILE}}` with the detected lockfile
 (`yarn.lock`/`package-lock.json`/`pnpm-lock.yaml`), `{{DEV_SERVER_URL}}`
 with the manifest's `devServerUrl`, and `{{TEST_RUNNER_CMD}}`
 with the detected `testRunner`'s single-run command (`vitest run` for vitest,
 `jest` for jest). For any other runner, drop that line rather than guessing a
 command. Write the `npx playwright test` line only when `@playwright/test` is
 in `devDependencies`; otherwise drop it. Do not leave literal placeholders in the written file.
+
+`typecheck`, `lint`, `dev` and `test:coverage` below stand for the four roles
+in the manifest's `scripts`: write the keys this project really has
+(`start:dev`, `test:cov`), and drop a line whose script doesn't exist.
 
 ```json
 {
@@ -58,6 +62,7 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
       "Bash(node \"/*/opsx-apply-git/scripts/progress.mjs\" *)",
       "Bash(node \"/*/opsx-apply-git/scripts/changes.mjs\" *)",
       "Bash(node \"/*/opsx-apply-git/scripts/spec-files.mjs\" *)",
+      "Bash(node \"/*/web-qa/scripts/api-request.mjs\" *)",
       "Edit(./.claude/docs/**)",
       "Edit(./.claude/harness.json)"
     ],
@@ -124,8 +129,6 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
   command does both jobs, and blocking dependency changes wins over
   convenience. If a restore is genuinely needed, run it yourself in a
   terminal.
-- `{{BUILD_DIR}}` is `dist` for Vite, `.next` for Next.js — read the detected
-  framework from Step 1, don't hardcode one.
 - `{{SERVE_SCRIPT}}` is the same story one level less obvious: the script
   that serves an already-built app is `preview` on Vite and `start` on
   Next.js. This entry used to say `preview` outright, which on a Next.js
@@ -182,6 +185,10 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
   The first `*` stands for the install path, which differs per machine and
   version. The rule matches one line only, and the leading `"/` keeps
   `node -e` out. Write it as it is, quotes included.
+- The line for `api-request.mjs` (0.17.0) lets `web-qa` check an API without a
+  prompt per request. A wider `curl` rule would do it too, and would also let
+  `curl` send any file to any host. The script sends to localhost only,
+  follows no redirect and reads no file.
 - `Bash(git switch:*)` (0.13.2) sits next to `Bash(git checkout *)` because
   both spellings create a branch; with only one allowed, the other prompted.
 - **Path rules are written as `Edit(...)`, never `Write(...)`.** Claude Code

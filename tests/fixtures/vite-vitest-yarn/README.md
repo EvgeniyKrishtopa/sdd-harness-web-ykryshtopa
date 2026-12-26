@@ -2,7 +2,7 @@
 
 Minimal, real Vite + React + TypeScript + Vitest + yarn project. Used by
 `tests/MANUAL-CHECKLIST.md` to manually regression-test this plugin against
-one of its two supported stack combinations end to end, on a repository the
+one of its checked stack combinations end to end, on a repository the
 plugin itself never touched before.
 
 This directory is a **fixture**, not part of the plugin's own build — nothing

@@ -28,7 +28,9 @@ confirm the name in the manifest is a real key in `package.json` — plus
 the integration script when the manifest names one (`tests.integration.script`,
 or the pre-0.11.0 `scripts.testIntegration`), since it is optional and most
 manifests won't (`references/manifest-schema.md`). The loop skips a key that
-isn't there rather than reporting it missing:
+isn't there rather than reporting it missing. `lint` and `testCoverage` must
+be there; `typecheck` may be absent only when the project has no
+`tsconfig.json`:
 
 ```bash
 for key in typecheck lint testCoverage; do
@@ -52,8 +54,8 @@ and stop.
 
 ## 2. Typecheck and lint pass
 
-Run `<runCmd> <scripts.typecheck>` and `<runCmd> <scripts.lint>`. Both must
-exit 0. A non-zero exit on a clean tree means this harness would block the
+Run `<runCmd> <scripts.typecheck>` (skip it for a project without one) and
+`<runCmd> <scripts.lint>`. Both must exit 0. A non-zero exit on a clean tree means this harness would block the
 user's every commit from the moment it is installed — via
 `.husky/pre-commit`, which chains exactly these two. Report which one failed
 and its output, and stop. Don't offer to relax the hook: the hook is correct,
@@ -67,7 +69,8 @@ exit code: Vitest and Jest both exit 1 on zero matched tests by default, but
 templates and CI scripts to be worth not trusting. A green exit from a runner
 that matched nothing is an empty `pre-push`, not a passing one. Confirm from
 the output that at least one test actually passed; the format follows the
-detected `testRunner` (Vitest: `Tests  N passed`; Jest: `Tests:  N passed`),
+detected `testRunner` (Vitest: `Tests  N passed`; Jest: `Tests:  N passed`;
+`node --test`: `pass N`; any other prints its own count),
 and "No test files found" / "0 total" is a failure of this step. Report it as
 such and stop — a project with no tests can still use the rest of the
 harness, but the user should decide that knowingly rather than discover it

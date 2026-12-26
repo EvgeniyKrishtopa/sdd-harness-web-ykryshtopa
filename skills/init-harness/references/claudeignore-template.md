@@ -57,6 +57,6 @@ coverage
 {{LOCKFILE}}
 ```
 
-Substitute `{{BUILD_DIR}}` (`dist` or `.next`) and `{{LOCKFILE}}` the same way
+Substitute `{{BUILD_DIR}}` (`dist`, `.next`; no `buildDir` in the manifest → drop the line) and `{{LOCKFILE}}` the same way
 as `permissions-template.md`. Do not overwrite an existing `.claudeignore`
 that already has content — append missing lines instead.

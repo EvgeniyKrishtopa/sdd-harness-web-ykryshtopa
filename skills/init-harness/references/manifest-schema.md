@@ -88,9 +88,13 @@ A file that is already there (an upgrade) is merged into, never replaced.
   `opsx-apply-git`'s delivery step and `archive-run.md`'s PR-state check
   both read this key instead of assuming GitHub.
 - `framework`, `packageManager`, `testRunner`, `buildDir`, `lockfile` — the
-  values detected in Step 1 (`buildDir` is `dist` for Vite, `.next` for
-  Next.js; `lockfile` is whichever of `yarn.lock`/`package-lock.json`/
-  `pnpm-lock.yaml` was found).
+  values detected in Step 1 (`lockfile` is whichever of `yarn.lock`/
+  `package-lock.json`/`pnpm-lock.yaml` was found). `framework` is any name
+  since 0.17.0 (`next`, `vite`, `nestjs`, `express`, …, or `none`). Only
+  Next.js changes what a reader does: rule CR-12, and picking recorded
+  scenarios by page. Every other name gets the common behaviour, so never
+  add a list of allowed names. `buildDir` is left out when the project
+  builds nothing.
 - `depsAudit` (0.12.0) — how `.husky/pre-push` runs the dependency audit:
   `"script"` (`scripts/deps-audit.mjs` with an allowlist) or `"plain"` (the
   package manager's own audit command). The user's answer to
@@ -101,7 +105,8 @@ A file that is already there (an upgrade) is merged into, never replaced.
 - `scripts.*` — the actual script **keys** that exist in this project's
   `package.json` for `dev`, `typecheck`, `lint`, and the coverage-mode test
   run — never invented names. Ask the user if a mapping isn't obvious, the
-  same rule Step 3's Husky hook already follows.
+  same rule Step 3's Husky hook already follows. `typecheck` is left out for
+  a project without `tsconfig.json` (0.17.0).
 - `tests` (added 0.11.0) — **optional**, and both halves are optional on
   their own. It is the one place this file says which test layers beyond
   the unit run this project has. Write a half only when `init-harness`
@@ -172,9 +177,11 @@ A file that is already there (an upgrade) is merged into, never replaced.
   `models.testAuthor` picks that agent's model, like every other `models.*`
   key.
 - `coverageThreshold` — the number chosen in Step 4.
-- `devServerUrl` — the dev server's root URL: `http://localhost:3000`
-  (Next.js default) or `http://localhost:5173` (Vite default), unless an
-  existing `dev` script already pins a different port with `-p`/`--port`.
+- `devServerUrl` — the root URL of what `scripts.dev` starts, interface or
+  server, found as `references/stack-detection.md` says.
+- `apiUrl` (added 0.17.0) — **optional**: the API's root URL when it differs
+  from `devServerUrl`, e.g. Vite on 5173 with an Express server on 3001. Only
+  `web-qa`'s API pass reads it. Absent → the API is on `devServerUrl`.
 - `trivialDiffThreshold` / `trivialDiffPaths` — seed with the values shown
   above; don't ask the user for these unless they raise it. `code-review`
   (Gate 4+5) skips itself, at zero model cost, for a run whose cumulative
@@ -262,7 +269,8 @@ A file that is already there (an upgrade) is merged into, never replaced.
   `skills/code-review/references/deep-review.md`. `webQa` (0.12.0) is the
   model for three flows or fewer: when it is `haiku` (or missing) and a pass has more
   than three flows, `web-qa` runs it on `sonnet` instead — see
-  `skills/web-qa/SKILL.md` "Action". Only depart from the seeded
+  `skills/web-qa/SKILL.md` "Action". The same key and the same limit apply to
+  `api-tester` (0.17.0), counting endpoints instead of flows. Only depart from the seeded
   defaults if the user asks for a different tier or doesn't have access to
   one of these models. `security-auditor` (0.15.0) has no key on purpose: its
   own frontmatter fixes the model and the effort.
