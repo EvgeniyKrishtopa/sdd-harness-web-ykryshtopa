@@ -52,8 +52,9 @@ other package manager, no `npm update`, no `npx`, no editing the lockfile
 by hand. The human declines → stop the chore run and say so. Once the project's typecheck, lint and tests pass:
 
 1. **`web-qa` (Gate 3), before the commit**, as for a change's last group —
-   only when the diff touches user-facing UI, its fixes folding into the
-   commit. Otherwise its line is `skipped`, `UI not touched`.
+   only when the diff touches user-facing UI or an API endpoint, its fixes
+   folding into the commit. Otherwise its line is `skipped`, `UI and API not
+   touched`.
 2. **Commit**, with a Conventional Commits subject whose type fits the work
    (`chore`, `fix`, `refactor`). The project's `git-conventions.md` must
    name the chore run in its commit override (0.12.0). A project set up

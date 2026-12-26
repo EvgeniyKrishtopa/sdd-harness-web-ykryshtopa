@@ -30,7 +30,8 @@ read `references/ci-probes.md` before any task that must push failing code.
 2. Read `.claude/harness.json` (written by `init-harness`) for
    `packageManager`, `runCmd`, `framework`, `testRunner`, `buildDir`,
    `scripts`, `devServerUrl`, and `coverageThreshold` — every verification
-   command below depends on these, not on assuming `yarn`/Vite. Do not
+   command below depends on these, not on assuming `yarn`/Vite; a role `scripts`
+   doesn't name (no typecheck in plain JavaScript) is skipped. Do not
    re-detect the stack from lockfiles or config files. If the manifest is
    missing, stop and tell the user to run `init-harness` first — see
    `${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/stack-detection.md`
@@ -155,7 +156,7 @@ lacks. Then find out whether they are already upstream in another form:
    *last* group **with pending tasks in the whole change** (not just the
    last group of this batch — a batch can end mid-change, handing off to a
    judgement-heavy group next) — run Gate 3 (`web-qa`) first if the change
-   touched user-facing UI — must-pass with a fix loop, its fixes folding
+   touched user-facing UI or an API endpoint — must-pass with a fix loop, its fixes folding
    into that group's diff before the commit.
 4. Next pending group: isolated → continue the loop; judgement-heavy or none
    left → end the batch, go to §4.
@@ -189,7 +190,7 @@ lacks. Then find out whether they are already upstream in another form:
    `references/decision-threshold.md`'s bar, record it straight as Accepted
    (never Proposed) — that file has the bar and the routing rule.
 3. Once green, confirm scope and — if this is also the *last* group with
-   pending tasks in the whole change and it touched user-facing UI — run
+   pending tasks in the whole change and it touched user-facing UI or an API endpoint — run
    Gate 3 (`web-qa`) first, its fixes folding into the diff. Commit the
    group's own implementation, then go to §4 — a judgement-heavy run is a
    single group, so `code-review`'s batch-level pass in §4 step 2 is
