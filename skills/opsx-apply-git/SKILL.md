@@ -428,7 +428,7 @@ numbered as below; other skills cite these numbers, so they stay listed here:
    off its now-current tip. `OPEN` (or the human says not yet) → stop and
    report; archiving waits on the human's merge. `CLOSED` and not merged (or
    the human says it was rejected) → stop and ask, the merge isn't coming.
-2. Run `npx --no-install openspec archive <change-name> --yes` (only after step 1's checks: no unticked task, no open spec PR), then `deferred-log.md`'s write 3.
+2. Run `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/changes.mjs" archive --change <change-name>` (only after step 1's checks: no unticked task, no open spec PR), then `deferred-log.md`'s write 3.
 3. **Commit the archive move** (`chore: archive <change-name>`) — the second,
    narrower override of "never commit without being asked", same
    justification as §3's per-group commit override.

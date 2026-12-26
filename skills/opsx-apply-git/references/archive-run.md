@@ -36,9 +36,16 @@ a change that was never actually accepted (#19).
      reworked) → do **not** wait for a merge that isn't coming — stop and
      ask the human what to do with the change instead (re-open, rework, or
      abandon the archive entirely).
-2. Run `npx --no-install openspec archive <change-name> --yes`. The flag is needed (without it
-   the command stops at a prompt no one can answer), but it also archives
-   unfinished tasks without asking: step 1's check is what prevents that. If `docs/deferred.md` has a
+2. Run the script call from `SKILL.md` §5 step 2. It merges the change's
+   `specs/` into `openspec/specs/`, moves the folder to the archive and
+   prints where. It refuses, with nothing changed, when:
+   - a task is unticked. The human called it obsolete in step 1 → run again
+     with `--with-open-tasks`;
+   - a spec edit doesn't fit `openspec/specs/`, for example because another
+     change renamed that requirement. Show the user the reason and the fix in
+     this change's `specs/`, then run again.
+
+   If `docs/deferred.md` has a
    `## <change-name>` heading, add the "Archived at" line under it now
    (`deferred-log.md`, write 3). Open entries stay open.
 3. Commit the archive move (`chore: archive <change-name>`), including
