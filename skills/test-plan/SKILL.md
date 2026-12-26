@@ -32,7 +32,11 @@ to a change that predates this step.
    row actually reaches the level named here, not just that a matching test
    exists at all. With `tests.integration` in `.claude/harness.json`, a
    criterion that crosses a new boundary to a local-stack service is
-   **integration**, not unit.
+   **integration**, not unit. So is, on any project, a criterion about what an
+   API endpoint answers (a status, a body, who gets refused): the test sends a
+   request to the app itself (`supertest`, Fastify's `inject()`), because a
+   unit test of the service never passes through routing, guards and
+   validation.
 4. Every acceptance criterion gets at least one row. A criterion with no
    plan row is either a forgotten test or a criterion that shouldn't have
    been written — name it by identifier in the report, don't skip it

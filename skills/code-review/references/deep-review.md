@@ -15,11 +15,11 @@ this check exists to save.
 
 ```bash
 range="<parent>..HEAD"   # the same range Action step 1 resolves
-path_re='auth|login|logout|session|passwo?rd|token|permission|role|polic|payment|billing|checkout|invoice|migrat|schema|\.env|secret|credential|upload|\.github/(workflows|actions)/|\.gitlab-ci\.ya?ml$|\.circleci/|(^|/)dockerfile[^/]*$|(^|/)vercel\.json$|(^|/)netlify\.toml$|(^|/)(middleware|proxy)\.[cm]?[jt]s$|(^|/)next\.config\.[cm]?[jt]s$|(^|/)pages/api/'
-content_re='localStorage|sessionStorage|document\.cookie|dangerouslySetInnerHTML|innerHTML|eval\(|new Function\(|child_process|execSync|jwt|bcrypt|argon2|createHmac|randomBytes|cors\(|csrf|multipart|\.raw\(|SELECT .* FROM|INSERT INTO|DELETE FROM|permissions:|secrets\.|pull_request_target|workflow_run|GITHUB_TOKEN|id-token: *write|spawn\(|["'"'"']use server["'"'"']|export +(async +)?(function|const) +(GET|POST|PUT|PATCH|DELETE)\b'
+path_re='auth|login|logout|session|passwo?rd|token|permission|role|polic|payment|billing|checkout|invoice|migrat|schema|\.env|secret|credential|upload|\.github/(workflows|actions)/|\.gitlab-ci\.ya?ml$|\.circleci/|(^|/)dockerfile[^/]*$|(^|/)vercel\.json$|(^|/)netlify\.toml$|(^|/)(middleware|proxy)\.[cm]?[jt]s$|(^|/)next\.config\.[cm]?[jt]s$|(^|/)pages/api/|\.(controller|resolver|gateway|guard|strategy|middleware)\.[cm]?[jt]s$|(^|/)(routes|controllers|resolvers|middlewares?|guards)/.*\.[cm]?[jt]s$|(^|/)\+(server|(page|layout)\.server)\.[jt]s$'
+content_re='localStorage|sessionStorage|document\.cookie|dangerouslySetInnerHTML|innerHTML|eval\(|new Function\(|child_process|execSync|jwt|bcrypt|argon2|createHmac|randomBytes|cors\(|csrf|multipart|\.raw\(|SELECT .* FROM|INSERT INTO|DELETE FROM|permissions:|secrets\.|pull_request_target|workflow_run|GITHUB_TOKEN|id-token: *write|spawn\(|["'"'"']use server["'"'"']|export +(async +)?(function|const) +(GET|POST|PUT|PATCH|DELETE|loader|action)\b|@(Controller|Get|Post|Put|Patch|Delete|All|Resolver|Query|Mutation|Subscription|MessagePattern|EventPattern|SubscribeMessage|Public)\(|(^|[^a-z])(app|server|fastify|[a-z_]*router|[a-z_]*routes)\.(get|post|put|patch|delete|all|use|route|register)\(|type +(Query|Mutation) *\{|mutation: *\{|[a-z]+Procedure\b|defineEventHandler\(|(query|execute)Raw|ValidationPipe\(|trust proxy'
 
 # Documents and tests execute nothing in production: no signal from them.
-skip_re='^(docs|openspec)/|\.(md|markdown)$|^(src/)?(tests?|e2e)/|(^|/)(__tests__|__mocks__)/|\.(test|spec)\.[cm]?[jt]sx?$'
+skip_re='^(docs|openspec)/|\.(md|markdown)$|^(src/)?(tests?|e2e)/|(^|/)(__tests__|__mocks__)/|\.(test|spec|e2e-spec)\.[cm]?[jt]sx?$'
 
 # --no-renames: a moved file is listed under its old path too.
 paths=$(git -c core.quotePath=false diff --name-only --no-renames "$range")
@@ -56,7 +56,7 @@ added lines — a risky pattern this diff *removes* is not worth a review.
 
 Neither signal looks at documents or tests (`skip_re`, 0.12.0): Markdown
 anywhere, everything under `docs/` and `openspec/`, and test files —
-`*.test.*` and `*.spec.*` anywhere, anything inside `__tests__/` or
+`*.test.*`, `*.spec.*` and `*.e2e-spec.*` anywhere, anything inside `__tests__/` or
 `__mocks__/` anywhere, and anything inside `tests/`, `test/` or `e2e/` only
 at the project root or directly under `src/`. A README that explains
 `GITHUB_TOKEN`, a spec for a login change, or a test of the session cookie
@@ -107,6 +107,24 @@ server action with no word like `auth` in it logged "no risk signals".
 | `pages/api/`, `export function GET/POST/PUT/PATCH/DELETE` | A public endpoint. |
 | `"use server"` | A server action: callable by anyone, even with no button for it. |
 | `spawn(` | Starts a process, like `child_process` and `execSync` above. |
+
+Until 0.17.0 only Next.js endpoints were in this list: a new `@Post()` in Nest
+or `router.post(...)` in Express logged "no risk signals". These find the
+rest:
+
+| Signal | Why |
+|---|---|
+| `*.controller.*`, `*.resolver.*`, `*.gateway.*`; `routes/`, `controllers/`, `resolvers/` (`.ts`/`.js`, never `.tsx`) | Files that answer requests in Nest, Express and Fastify. By path, so a **removed** check (`@UseGuards`, a middleware) fires too: the content signals read only added lines. |
+| `*.guard.*`, `*.strategy.*`, `*.middleware.*`, `guards/`, `middleware/` | The access check itself. |
+| `@Get(`, `@Post(`, `@Query(`, `@Mutation(`, `@MessagePattern(`, `@Public(` … | Nest endpoints outside those files; `@Public` takes a check away. |
+| `app.post(`, `usersRouter.get(`, `fastify.register(` … | Express, Fastify, Koa and Hono routes. A client's `api.get(` or `axios.post(` doesn't match. |
+| `type Mutation {`, `mutation: {`, `…Procedure` | GraphQL schemas and resolver maps, tRPC procedures. |
+| `+server.ts`, `+page.server.ts`, `defineEventHandler(`, exported `loader`/`action` | Endpoints of SvelteKit, Nuxt and React Router. |
+| `queryRaw`, `executeRaw`, `ValidationPipe(`, `trust proxy` | SQL past the ORM; settings that every request relies on. |
+
+On a server project most changes touch such a file, so the deep review runs
+often there. That is the intended cost: everything in these files can be
+called from outside.
 
 ## Reading the three outcomes
 

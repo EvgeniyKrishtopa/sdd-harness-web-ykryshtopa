@@ -13,7 +13,7 @@ back to back, so this loads it once instead of twice.
 Once per run, not once per group (cost-optimization #34) — `opsx-apply-git`
 calls this from its §4 step 2, after every group in the run is already
 implemented, verified, and committed (its §3), and — if the run's last
-group touched user-facing UI — after Gate 3 (web-qa) has passed or been
+group touched UI or an endpoint — after Gate 3 (web-qa) has passed or been
 ruled not applicable. Skipped entirely by `opsx-apply-git`'s own §4 step 1
 trivial-diff pre-filter (cost-optimization #36) before this skill ever runs.
 

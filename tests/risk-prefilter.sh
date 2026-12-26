@@ -168,6 +168,79 @@ mkdir -p "$repo/src/lib" && git -C "$repo" mv src/auth/guard.ts src/lib/check.ts
 expect "a file moved out of auth/" "risk=path" "src/auth/guard.ts"
 
 echo
+echo "-- Node servers and other frameworks fire (0.17.0) --"
+
+new_repo nest-controller
+add_file src/orders/orders.controller.ts '@Controller("orders")
+export class OrdersController {
+  @Post() create(@Body() dto: CreateOrderDto) { return this.orders.create(dto); }
+}'
+expect "Nest controller" "risk=path" "src/orders/orders.controller.ts"
+
+new_repo nest-guard-removed
+add_file src/orders/orders.controller.ts '@UseGuards(JwtGuard)
+@Controller("orders")
+export class OrdersController {}'
+git -C "$repo" tag -f base >/dev/null
+add_file src/orders/orders.controller.ts '@Controller("orders")
+export class OrdersController {}'
+expect "a guard removed from a controller" "risk=path" "src/orders/orders.controller.ts"
+
+new_repo nest-decorator
+add_file src/health/health.ts 'export class Health { @Get("ready") ready() { return "ok"; } }'
+expect "Nest endpoint outside a controller file" "risk=content" "src/health/health.ts"
+
+new_repo nest-graphql
+add_file src/orders/orders.ts 'export class Orders { @Mutation(() => Order) createOrder(@Args("input") input: CreateOrderInput) {} }'
+expect "Nest GraphQL mutation" "risk=content" "src/orders/orders.ts"
+
+new_repo express-router
+add_file src/orders.ts "ordersRouter.post('/orders', createOrder);"
+expect "Express route on a named router" "risk=content" "src/orders.ts"
+
+new_repo express-app
+add_file src/server.ts "  app.get('/health', (req, res) => res.send('ok'));"
+expect "Express route on the app" "risk=content" "src/server.ts"
+
+new_repo express-class
+add_file src/app-server.ts "this.app.post('/orders', this.create);"
+expect "Express route inside a class" "risk=content" "src/app-server.ts"
+
+new_repo fastify-plugin
+add_file src/index.ts "await fastify.register(orders, { prefix: '/orders' });"
+expect "Fastify plugin" "risk=content" "src/index.ts"
+
+new_repo routes-folder
+add_file server/routes/orders.js 'module.exports = require("./handlers");'
+expect "a file in routes/" "risk=path" "server/routes/orders.js"
+
+new_repo graphql-sdl
+add_file src/typedefs.graphql 'type Mutation {
+  createOrder(input: CreateOrderInput!): Order
+}'
+expect "GraphQL mutation in the schema" "risk=content" "src/typedefs.graphql"
+
+new_repo trpc
+add_file src/api/orders.ts 'export const orders = { create: publicProcedure.input(schema).mutation(create) };'
+expect "tRPC procedure" "risk=content" "src/api/orders.ts"
+
+new_repo sveltekit
+add_file src/lib/orders/+server.ts 'export const load = 1;'
+expect "SvelteKit endpoint" "risk=path" "src/lib/orders/+server.ts"
+
+new_repo nuxt
+add_file server/api/orders.ts 'export default defineEventHandler(() => []);'
+expect "Nuxt endpoint" "risk=content" "server/api/orders.ts"
+
+new_repo react-router-action
+add_file app/orders.tsx 'export async function action({ request }: ActionArgs) { return save(await request.formData()); }'
+expect "React Router action" "risk=content" "app/orders.tsx"
+
+new_repo prisma-raw
+add_file src/report.ts 'const rows = await prisma.$queryRawUnsafe(sql);'
+expect "raw SQL through Prisma" "risk=content" "src/report.ts"
+
+echo
 echo "-- does not fire --"
 
 new_repo docs
@@ -212,6 +285,29 @@ new_repo client-options
 add_file src/lib/chart.ts 'export const options = { animate: false };
 export function getItems() { return []; }'
 expect "exports that only look like HTTP methods" "risk=none"
+
+new_repo client-calls
+add_file src/lib/orders.ts "export const list = () => api.get('/orders');
+export const create = (order: Order) => axios.post('/orders', order);
+const id = searchParams.get('id'); const hit = cache.get(id); http.get('/x', handler);"
+expect "HTTP calls from the client (0.17.0)" "risk=none"
+
+new_repo client-router
+add_file src/components/Nav.tsx "const router = useRouter(); router.push({ pathname: '/', query: { tab: 'all' } }); router.replace('/');"
+expect "client-side navigation (0.17.0)" "risk=none"
+
+new_repo client-pages
+add_file src/routes/Orders.tsx 'export function Orders() { return <main>Orders</main>; }'
+expect "a page component in routes/ (0.17.0)" "risk=none"
+
+new_repo nest-e2e
+add_file src/orders/orders.e2e-spec.ts "it('/orders (GET)', () => request(app.getHttpServer()).get('/orders'));"
+expect "Nest end-to-end spec (0.17.0)" "risk=none"
+
+new_repo nest-service
+add_file src/orders/pricing.service.ts '@Injectable()
+export class PricingService { total(items: Item[]) { return items.length; } }'
+expect "a Nest service with no endpoint (0.17.0)" "risk=none"
 
 echo
 echo "-- fails open --"

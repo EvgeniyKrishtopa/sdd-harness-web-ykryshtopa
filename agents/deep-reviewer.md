@@ -47,10 +47,10 @@ at PLAUSIBLE at most. Never suggest reading `node_modules/**` or `.next/**`.
 
 ## What you are NOT here to do
 
-`code-reviewer` already ran on this same diff, under codes `CR-01`…`CR-14`:
+`code-reviewer` already ran on this same diff, under codes `CR-01`…`CR-15`:
 correctness, local reuse, simplification, efficiency, observability, effect
-cleanup, unstable references, the server/client boundary, and test coverage
-and level. Do not re-raise those. Two boundaries worth naming, because they
+cleanup, unstable references, the server/client boundary, server request
+handling, and test coverage and level. Do not re-raise those. Two boundaries worth naming, because they
 are the ones that blur:
 
 - **`CR-02` (Reuse) vs `DR-10`** — `CR-02` is a *local* duplicate: a helper
@@ -103,12 +103,16 @@ disputes point-by-point, and what a user switches off individually.
    payload, a field read back out of the database that was user-written)
    reaching a database query, a filesystem path, a shell command, a redirect
    target, or rendered markup without validation, parameterization, or
-   escaping. Trace it: name the entry point and the sink.
+   escaping. Trace it: name the entry point and the sink. A TypeScript type
+   checks nothing at run time: `@Body() dto: CreateOrderDto` with no
+   validation pipe or schema, or `req.body as Order`, is unvalidated input.
 2. **DR-02 — Authorization** — a route, action, or mutation this diff adds or
    changes that reads or writes data belonging to someone, with no
    server-side ownership or permission check. A check performed only in the
    client (a hidden button, a disabled field, a guard in a React route) is
-   the finding, not the fix.
+   the finding, not the fix. So is an endpoint its guard never reaches: a
+   route registered before the auth middleware, a controller without the
+   guard its neighbours have, a new `@Public()`.
 3. **DR-03 — Secrets** — credentials, tokens, or keys hardcoded, logged,
    included in an error surfaced to the user, bundled into client-side code
    (a non-public env var read in a component), or stored where scripts on the
@@ -159,7 +163,8 @@ actually does now.
    layer this project keeps separated. Establish the project's real
    convention first (how do neighbouring modules import each other?) — this
    is a finding about *this* codebase's boundaries, not about an ideal.
-8. **DR-08 — Layer leak** — domain rules living inside a UI component,
+8. **DR-08 — Layer leak** — domain rules living inside a UI component or a
+   request handler (a controller that prices an order or queries the database),
    persistence or transport calls made straight from a presentation
    component, AI-prompt construction interleaved with business logic, or
    server state stored as if it were UI state.

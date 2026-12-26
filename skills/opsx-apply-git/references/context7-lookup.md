@@ -10,18 +10,19 @@ two readers can't drift apart.
 
 The task's own text or acceptance criteria (`opsx-apply-git`), or the diff
 itself (`code-review`), names a specific library or a framework-specific
-API — not a generic description of behavior ("fix the save button"). This
-plugin currently develops only against React and Next.js
-(`04-design-rationale.txt` decision 9 covers why the trigger stays this
-narrow rather than firing on every task), so the list below is
-representative of those two, not exhaustive:
+API — not a generic description of behavior ("fix the save button"). The
+trigger stays narrow on purpose (`04-design-rationale.txt` decision 9): the
+list names the React, Next.js and Node-server APIs that change between
+versions, not everything a project imports. `@nestjs/common` and `express`
+are left out, since every server file imports them:
 
 ```
 next/navigation, next/router, next/image, next/font, next/headers,
 "use server" / Server Actions, "use client", useTransition, useOptimistic,
 useFormState, useActionState, generateMetadata, generateStaticParams,
 revalidatePath, revalidateTag, middleware.ts, React Suspense, the use()
-hook
+hook, ValidationPipe, helmet(), express-rate-limit, and Nest's jwt, passport,
+throttler, graphql and microservices packages
 ```
 
 For `opsx-apply-git`, recognizing the trigger is a plain reading of text
@@ -33,11 +34,11 @@ approach the risk and traceability prefilters already use
 
 ```bash
 range="<parent>..HEAD"
-lib_re='next/navigation|next/router|next/image|next/font|next/headers|useTransition|useOptimistic|useFormState|useActionState|"use server"|"use client"|generateMetadata|generateStaticParams|revalidatePath|revalidateTag|middleware\.ts|Suspense|\buse\('
+lib_re='next/navigation|next/router|next/image|next/font|next/headers|useTransition|useOptimistic|useFormState|useActionState|"use server"|"use client"|generateMetadata|generateStaticParams|revalidatePath|revalidateTag|middleware\.ts|Suspense|React\.use\(|(^|[^.[:alnum:]_])use\(|@nestjs/(jwt|passport|throttler|graphql|microservices)|ValidationPipe|express-rate-limit|helmet\('
 hits=$(git diff "$range" -- . ':(exclude)*.md' ':(exclude)*.markdown' \
   | grep '^+' | grep -v '^+++' \
   | grep -vE '^\+[[:space:]]*(//|/\*|\*|\{/\*|#([[:space:]!#]|$))' \
-  | grep -oiE "$lib_re" | sort -u)
+  | grep -oiE "$lib_re" | sed 's/^[^[:alnum:]"@]*//' | sort -u)
 ```
 
 Markdown files and comment lines don't count (0.12.0): a README or a
@@ -47,6 +48,8 @@ line that starts, after spaces, with `//`, `/*`, `*`, `{/*`, or `#`
 followed by a space, `!`, `#` or the line's end — a bare `#` would also
 skip a class's private field (`#data = use(promise)`). A name
 in a comment at the end of a code line still counts — that line is code.
+`app.use(` in Express is not React's `use()`, so a dot before `use(` rules
+the match out.
 
 Empty `$hits` → no trigger, review continues without context7. Non-empty →
 check the mark (below) before deciding whether to call it.
