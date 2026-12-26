@@ -20,9 +20,14 @@
 //
 // scripts/audit-allowlist.json:
 //   [{ "id": "GHSA-xxxx-xxxx-xxxx", "reason": "why it's acceptable for now", "expires": "YYYY-MM-DD" }]
+//
+// console and process are imported, not used as globals: a linter set up for
+// browser code calls the globals undefined, and that would block every commit.
 
 import { spawnSync } from 'node:child_process';
+import console from 'node:console';
 import { readFileSync } from 'node:fs';
+import process from 'node:process';
 
 const ALLOWLIST = 'scripts/audit-allowlist.json';
 const BLOCKING = new Set(['high', 'critical']);

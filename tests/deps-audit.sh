@@ -97,6 +97,10 @@ printf 'npm error network request failed\n' > broken.txt
 audit broken.txt 1; expect "unreadable report fails" 1 "its report could not be read"
 audit clean.json 2; expect "empty report with a failed exit fails" 1 "its report could not be read"
 if node "$A" > out 2>&1; then bad "no command accepted"; else ok "no command fails"; fi
+# Copied into projects whose linter knows no Node globals (0.17.0).
+for name in console process; do
+  if grep -q "^import $name from 'node:$name';" "$A"; then ok "$name is imported, not a global"; else bad "$name is used as a global"; fi
+done
 if node "$A" no-such-audit-command-xyz > out 2>&1; then bad "missing command accepted"; else ok "missing command fails"; fi
 
 echo
