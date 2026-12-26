@@ -15,22 +15,21 @@ exists to prevent.
 
 | Path | Written by | Merge rule |
 | --- | --- | --- |
-| `openspec/` workspace | Step 2b | created by `openspec init`; never re-initialized over existing work |
-| `openspec/config.yaml` | Step 2e | add missing `context`/`rules` keys **and any individual rule missing from a `rules.*` key that already exists** — a repo configured by an earlier version has `rules.proposal`, so "the key is there" is not "the rules are there" (0.5.0's Given/When/Then acceptance-criterion rule reaches configured repos only this way); never touch `schema`, never replace existing content without asking |
+| `openspec/config.yaml` | Step 2b | create if absent; otherwise add missing `context`/`rules` keys **and any individual rule missing from a `rules.*` key that already exists** — a repo configured by an earlier version has `rules.proposal`, so "the key is there" is not "the rules are there" (0.5.0's Given/When/Then acceptance-criterion rule reaches configured repos only this way); never touch `schema`, never replace existing content without asking |
 | `.husky/pre-commit`, `.husky/pre-push` | Step 3 | append missing checks, never clobber. `.husky/pre-push` (0.11.0, 0.12.0): see "The 0.11.0 pre-push" and "The 0.12.0 log-only check" below |
 | `scripts/deps-audit.mjs`, `scripts/audit-allowlist.json` (`references/deps-audit.md`) | Step 3, on a "yes" only (0.12.0) | copied only when `depsAudit` is `"script"`; an existing allowlist is never touched — its entries are the project's decisions. An existing script that differs from the reference (0.13.1 fixed one that let a high advisory without a GHSA id through) → show the diff and replace it on the user's yes. See "The 0.12.0 audit script" below |
 | `.gitignore` (`.claude/.last-pre-push.json`) | Step 3 | append the line if missing, only when `.husky/pre-push` writes the note (0.11.0) |
 | `.claude/docs/git-conventions.md` | Step 5 | create if absent; diff and ask if it differs |
 | `.claude/docs/review-gates.md` | Step 5 | create if absent; diff and ask if it differs |
 | `.claude/docs/laziness-ladder.md` | Step 5 | create if absent; diff and ask if it differs |
-| `.claude/settings.json` (`permissions` only) | Step 6 | merge and de-duplicate entries. This includes the test-runner line `Bash(npx {{TEST_RUNNER_CMD}}:*)` (0.10.2), substituted from the manifest's `testRunner`; a runner other than vitest/jest gets no line. `Bash(npx playwright test:*)` (0.11.0) is merged in the same way when `@playwright/test` is in `devDependencies`, and never as `npx playwright:*`. Three old `allow` entries are removed (0.13.1), see "The 0.13.1 permissions" below |
+| `.claude/settings.json` (`permissions` only) | Step 6 | merge and de-duplicate entries. This includes the test-runner line `Bash(npx {{TEST_RUNNER_CMD}}:*)` (0.10.2), substituted from the manifest's `testRunner`; a runner other than vitest/jest gets no line. `Bash(npx playwright test:*)` (0.11.0) is merged in the same way when `@playwright/test` is in `devDependencies`, and never as `npx playwright:*`. Three old `allow` entries are removed (0.13.1), see "The 0.13.1 permissions" below, and the OpenSpec ones with the package (0.16.0) |
 | `.claudeignore` | Step 7 | append missing lines |
 | `playwright.config.*` | Step 1b, on a "yes" only | created only when absent and the user accepts it (`references/test-layers.md`); an existing one is never edited — its gaps are listed in the report |
 | `package.json` `test:integration` script, `vitest.integration.config.ts` with `tests/integration/global-setup.ts` (`references/local-stack-profile.md`; or a second Jest config), the main test config's exclude | Step 1b, on a "yes" only | created only when the project has a local service, no integration script, and the user accepts (`references/test-layers.md`); the main config's change is shown as a diff first |
 | `scripts/qa-preflight.mjs` and the `package.json` `qa:preflight` script (`references/local-stack-profile.md` section 3) | Step 1b, on a "yes" only | drafted with probes that name variables, never values, and written only on a second "yes", when `tests.e2e` has no `preflight` yet; an existing file is never overwritten (`references/test-layers.md`) |
 | *(none — printed, never written)* CI job template | Step 10, on a "yes" only | printed into the report; no file is written, in `.github/workflows/` or anywhere else |
 | *(none — printed, never written)* scheduled audit job template (`references/deps-audit.md`) | Step 10, on a "yes" only (0.12.0) | printed into the report; no file is written, in `.github/workflows/` or anywhere else |
-| `.claude/harness.json` | Steps 2d, 8, 8b | merge keys (`disabledRules`, `models.clarify`, `models.deep`, and `sizeRouting`, all added 0.5.0; `forge`, added 0.6.0; `scaffold`, added 0.7.0; `makerChecker` with `models.testAuthor`, added 0.9.0; `designSystem`, added 0.10.0, always merged in as `{"enabled": false}` regardless of what else the upgrade found — see Step 8; `depsAudit`, added 0.12.0 — written only from the user's answer; the optional `tests` block, added 0.11.0 — a `tests.integration` without `envCommand`/`mailCatcherUrl` gets them offered in the same one question as a first install, never written unasked); `models.*` full names become short names (0.12.0, see "The 0.12.0 model names" below); never drop keys already there, with one exception: the two keys `tests` replaced are moved into it and removed (see "Moving the pre-0.11.0 test keys" below). `tests.integration` is not merged in blindly: look for the script the same way a first install does (`references/stack-detection.md`), and when the project has none, write no key — an upgrade must not invent one |
+| `.claude/harness.json` | Steps 8, 8b | merge keys (`disabledRules`, `models.clarify`, `models.deep`, and `sizeRouting`, all added 0.5.0; `forge`, added 0.6.0; `scaffold`, added 0.7.0; `makerChecker` with `models.testAuthor`, added 0.9.0; `designSystem`, added 0.10.0, always merged in as `{"enabled": false}` regardless of what else the upgrade found — see Step 8; `depsAudit`, added 0.12.0 — written only from the user's answer; the optional `tests` block, added 0.11.0 — a `tests.integration` without `envCommand`/`mailCatcherUrl` gets them offered in the same one question as a first install, never written unasked); `models.*` full names become short names (0.12.0, see "The 0.12.0 model names" below); never drop keys already there, with two exceptions: the two keys `tests` replaced are moved into it and removed (see "Moving the pre-0.11.0 test keys" below), and `openspec` is removed (0.16.0, see "The 0.16.0 end of the OpenSpec package" below). `tests.integration` is not merged in blindly: look for the script the same way a first install does (`references/stack-detection.md`), and when the project has none, write no key — an upgrade must not invent one |
 | `CLAUDE.md` / `AGENTS.md` pointer block | Step 9 | append missing lines only, inside the existing `## Harness (...)` block. The two-line Shell bullet (0.10.2) is skipped when the file already says the same thing in the user's own words anywhere: a `## Shell` section or any line telling the agent not to prefix commands with `cd` into the repo counts. Two versions of one rule are a maintenance problem, and the user's version is the one they chose |
 | `CONTEXT.md` | Step 5 | create if absent, starting empty (heading only, no entries); never diffed or touched afterwards |
 | `PROGRESS.md` | Step 5 | create if absent; afterwards only `opsx-apply-git` regenerates it at run boundaries, through `scripts/progress.mjs`, never freeform-edited. Local since 0.12.0: if the main branch tracks it, take it out of git there first and merge that into the current branch (see "Taking PROGRESS.md out of git on main" below); the file stays on disk |
@@ -140,13 +139,56 @@ cover these commands itself. Merge the template's new entries as usual, then
 show the removal of these old ones as a diff and apply it on the user's yes:
 
 - `Bash(npx openspec:*)`: may download somebody else's package named
-  `openspec`; replaced by `Bash(npx --no-install openspec:*)`;
+  `openspec`, whatever the answer about the package below;
 - `Bash(curl -s http://localhost:*)`: lets anything follow the address,
   another host and a file to send included; replaced by one exact address;
 - `Bash(pkill -f:*)`: used by nothing here.
 
 `Bash(git commit -m *)` may stay: `Bash(git commit:*)` covers it. An entry
 the user wrote themselves in another spelling is theirs: leave it.
+
+## The 0.16.0 end of the OpenSpec package
+
+Before 0.16.0 this harness installed `@fission-ai/openspec` and its skills.
+Now the plugin writes a change's documents and archives it by itself. The
+folder `openspec/` stays, and the changes in it, finished or not, need no
+conversion. Run this section when `harnessVersion` is absent or below 0.16.0.
+
+1. Remove the `openspec` key from `.claude/harness.json`, no question:
+   nothing reads it any more. It is written at Step 8 with the rest.
+2. Look for what OpenSpec left in the project:
+
+   ```bash
+   grep -ls '^  author: openspec' .claude/skills/openspec*/SKILL.md .agents/skills/openspec*/SKILL.md
+   ls -d .claude/commands/opsx .agents/skills/.openspec-target 2>/dev/null
+   grep -n '"@fission-ai/openspec"' package.json
+   grep -rnsE '(^|[^/@[:alnum:]_-])openspec +[a-z]' package.json .husky .github/workflows .gitlab-ci.yml
+   ```
+
+   Nothing found → go on, say nothing. A line from the last command means the
+   project calls OpenSpec itself: name the place and recommend keeping it.
+3. Name what was found and ask once (`AskUserQuestion`): **remove it**
+   (recommended) or **keep it**. Say when to keep it: the project uses
+   OpenSpec without this plugin, or someone on the team hasn't updated the
+   plugin yet, because its older versions need the package.
+4. **Remove** →
+   - the folders and links from the first two commands, by exact path:
+     `git rm -r -q -- <path> …`. Every other skill in those folders is
+     somebody else's. A path git doesn't track can't be restored, so don't
+     delete it: print `! rm -r <path>` for the user;
+   - `Bash(npx --no-install openspec:*)` and `Bash(openspec:*)` from
+     `permissions.allow`, in the same diff as Step 6's other changes;
+   - the package: print the line for the user,
+     `! npm uninstall @fission-ai/openspec` / `! yarn remove …` /
+     `! pnpm remove …`. Don't wait for it: nothing depends on it. The report
+     says whether it is still there.
+5. **Keep** → a normal answer; the upgrade goes on and `harnessVersion` is
+   written as usual. Add one report line: OpenSpec's own `openspec-propose`
+   skill may answer instead of `opsx-propose-review`, so call that one by
+   name.
+
+Whatever the answer, don't touch `openspec/`, `skillsScope` in its
+`config.yaml`, or `~/.config/openspec/`, which other projects share.
 
 ## How upgrade mode runs
 
@@ -170,14 +212,8 @@ actually missing. Concretely:
   `.claude/harness.json` already — read them from there. Only detect, or
   ask, what the manifest doesn't have (a key added by a newer version, or
   one a user removed).
-- **Move OpenSpec to 2.x** (0.13.0). If `npx --no-install openspec --version` is below
-  2.4, raise the devDependency to `^2.4.2` (Node >= 22.20.0; the human runs
-  the install, see the next point), run Step 2c,
-  then `npx --no-install openspec update --dry-run` and show what it will remove — the
-  `/opsx:*` commands and deselected skills. After the user agrees, run
-  `npx --no-install openspec update`. Run by an agent it doesn't ask where skills live
-  and records nothing, so add `skillsScope: project` to
-  `openspec/config.yaml` if the key is missing. Rewrite the manifest's `openspec` key (Step 2d).
+- **Take the OpenSpec package out** (0.16.0): see "The 0.16.0 end of the
+  OpenSpec package" above. An OpenSpec 1.x project needs no move to 2.x first.
 - **The human runs every install.** An already configured repository denies
   `npm install`, `pnpm add`, `yarn add` and the rest, and `deny` can't be
   lifted for one command. Print the exact line for them to type,
@@ -185,8 +221,6 @@ actually missing. Concretely:
   then check the version yourself. No install → say in the report which step
   waits for it, and leave `harnessVersion` as it was. Never look for a
   spelling the deny list misses.
-- **Leave the global OpenSpec config alone** when it already lists `propose`
-  and `explore` only — do not re-prompt.
 - **Spec and code in separate PRs** (0.13.0): add the template's section
   of that name to `.claude/docs/git-conventions.md` if it is missing. The
   section says "Code is written only after it merges" (before 0.13.2) →
@@ -194,6 +228,9 @@ actually missing. Concretely:
 - **Where an agent commits** (0.13.1): the template now lists every point in
   its own section. Replace the older sentence ("explicitly overrides the
   general …") with that section, showing the diff first.
+- **Starting a new change** (0.16.0): "Project-level WIP=1" in
+  `.claude/docs/git-conventions.md` names `openspec propose` → replace it with
+  `opsx-propose-review`, showing the diff first.
 - **The environment check** (0.13.1): a `scripts/qa-preflight.mjs` with
   `import { loadEnvConfig } from '@next/env'` never ran, that import fails.
   Show the two new lines from `local-stack-profile.md` section 3 and replace

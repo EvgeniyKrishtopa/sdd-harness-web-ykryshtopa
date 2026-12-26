@@ -77,7 +77,7 @@ saves it on the spec branch ("Where the spec is", same file).
 ### Requirement-ID markers
 
 If a task names the `FR-`/`NFR-` identifier it implements (`rules.tasks` in
-`openspec/config.yaml`, seeded by `init-harness` Step 2e, requires this),
+`openspec/config.yaml`, seeded by `init-harness` Step 2b, requires this),
 leave a matching `implements <ID> of <change-name>` comment directly above
 the test that verifies it; several IDs go in one list — `implements FR-4,
 NFR-3 of <change-name>`, or `FR-4 and NFR-3`. **Only in test files**:

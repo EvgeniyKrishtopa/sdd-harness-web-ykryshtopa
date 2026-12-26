@@ -23,12 +23,9 @@ What you get:
 
 - **Claude Code >= 2.1.220** — `/init-harness` stops below it, and every
   session start warns (`skills/init-harness/references/claude-code-version.md`).
-- **Node >= 22.20.0** (OpenSpec 2.x needs it).
+- **Node >= 22.22.1** (the current `lint-staged` needs it).
 - **GitHub with `gh` installed and logged in.** On another forge every check
   still runs, but PRs are printed for you to open by hand.
-- **OpenSpec 2.4 or newer.** `/init-harness` installs it in the project with
-  two skills, `propose` and `explore`. The skill list lives in
-  `~/.config/openspec/config.json` — per machine.
 
 Two MCP servers ship with the plugin and start on their own: Playwright (for
 browser QA) and context7 (library docs). No API key needed.
@@ -58,8 +55,7 @@ sees that the repository is behind (`harnessVersion` in
 `.claude/harness.json`) and runs in upgrade mode: it adds only what's
 missing, shows a diff before touching a file you may have edited, and
 leaves everything else alone. What it does on each version is listed in
-`CHANGELOG.md` under **Upgrade**. Upgrading to 0.13.0, for example, moves
-OpenSpec to 2.x and shows what it will remove before removing it.
+`CHANGELOG.md` under **Upgrade**.
 
 To stay on one release, point your marketplace entry at its tag:
 `"ref": "sdd-harness-web-ykryshtopa--v0.15.0"`.
@@ -68,7 +64,8 @@ To stay on one release, point your marketplace entry at its tag:
 
 ## What `/init-harness` sets up
 
-- OpenSpec, with `openspec/config.yaml` seeded from your project.
+- `openspec/config.yaml` — what your project is and the rules for its specs.
+  Specs use OpenSpec's file format; the OpenSpec package isn't needed.
 - `.claude/harness.json` — the one settings file every skill and hook reads
   (see [Settings](#settings)).
 - `.claude/docs/` — git conventions (including when the agent may commit on

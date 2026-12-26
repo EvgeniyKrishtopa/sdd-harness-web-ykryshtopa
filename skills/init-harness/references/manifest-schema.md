@@ -1,7 +1,6 @@
 # Step 8 — `.claude/harness.json`, the full schema and what each key means
 
-Merge into the file Step 2d already started (it may already contain just the
-`openspec` key) — never overwrite that key, only add the rest around it.
+A file that is already there (an upgrade) is merged into, never replaced.
 
 ```json
 {
@@ -43,7 +42,6 @@ Merge into the file Step 2d already started (it may already contain just the
   "trivialDiffThreshold": 10,
   "trivialDiffPaths": ["*.md", "*.css", "*.svg", "public/**"],
   "maxFixAttempts": 2,
-  "openspec": { "profile": "custom", "workflows": ["propose", "explore"] },
   "disabledRules": [],
   "sizeRouting": { "enabled": true },
   "scaffold": { "enabled": true },
@@ -192,7 +190,6 @@ Merge into the file Step 2d already started (it may already contain just the
   bound a `web-qa` fix loop or a `code-review` CONFIRMED fix attempt before
   escalating to a human. A user who wants a stricter or looser bar edits
   this manifest directly.
-- `openspec` — already written by Step 2d; carry it over unchanged.
 - `disabledRules` — an array of rule codes (`"CR-07"`, `"SR-02"`, `"DR-03"`,
   ...) this project has switched off, keyed against the permanent codes
   listed in `agents/code-reviewer.md`, `agents/spec-reviewer.md`,

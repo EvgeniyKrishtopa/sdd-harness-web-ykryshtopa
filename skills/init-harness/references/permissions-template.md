@@ -31,8 +31,6 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
       "Bash(npx {{TEST_RUNNER_CMD}}:*)",
       "Bash(npx playwright test:*)",
       "Bash(npm info *)",
-      "Bash(npx --no-install openspec:*)",
-      "Bash(openspec:*)",
       "Bash(cd:*)",
       "Bash(curl -s {{DEV_SERVER_URL}})",
       "Bash(which:*)",
@@ -58,6 +56,7 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
       "Bash(gh pr view:*)",
       "Bash(gh pr list:*)",
       "Bash(node \"/*/opsx-apply-git/scripts/progress.mjs\" *)",
+      "Bash(node \"/*/opsx-apply-git/scripts/changes.mjs\" *)",
       "Bash(node \"/*/opsx-apply-git/scripts/spec-files.mjs\" *)",
       "Edit(./.claude/docs/**)",
       "Edit(./.claude/harness.json)"
@@ -125,13 +124,6 @@ in `devDependencies`; otherwise drop it. Do not leave literal placeholders in th
   command does both jobs, and blocking dependency changes wins over
   convenience. If a restore is genuinely needed, run it yourself in a
   terminal.
-- The OpenSpec entry is spelled `npx --no-install openspec` on purpose. The
-  package this harness installs is `@fission-ai/openspec`; the bare
-  `openspec` name on npm belongs to somebody else. Where the devDependency
-  is missing (a fresh clone, a branch from before it), plain `npx openspec`
-  would download and run that other package, without a prompt.
-  `--no-install` fails instead, which is the right answer: install the
-  project's dependencies first. Every skill here spells it this way.
 - `{{BUILD_DIR}}` is `dist` for Vite, `.next` for Next.js — read the detected
   framework from Step 1, don't hardcode one.
 - `{{SERVE_SCRIPT}}` is the same story one level less obvious: the script

@@ -61,7 +61,7 @@ cause instead.
 
 `opsx-apply-git` already keeps WIP=1 *within* a run (one run per invocation,
 never chained in the same session). Nothing enforced it *across* runs: do
-not start `openspec propose` for a new change while a previous one is still
+not start `opsx-propose-review` for a new change while a previous one is still
 unarchived, unless it's been explicitly paused with a reason recorded in
 `PROGRESS.md` — otherwise the project drifts into either overreach (several
 changes started, none finished) or under-finish (code everywhere, green

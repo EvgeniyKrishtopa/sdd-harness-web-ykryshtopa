@@ -78,15 +78,19 @@ Record for this pass: fixture name, plugin commit/branch under test, date.
    framework, package manager, test runner, build dir, dev server URL.
 3. `.claude/harness.json` exists and its `scripts.*` keys point at real
    `package.json` script names (never invented ones).
-4. `openspec --version` is 2.4 or newer, the project has the skills
-   `openspec`, `openspec-propose` and `openspec-explore` only, and
-   `.claude/harness.json`'s `openspec.workflows` records the list
-   `openspec config list` actually printed.
-5. **Extra workflows**: add `apply` in `openspec config profile`, re-run
-   `init-harness`. It must name the extra one and ask; "leave it" must let
-   the run finish.
-6. **Upgrade from 1.x**: on a repo with `/opsx:*` commands, `init-harness`
-   must show what `openspec update` removes and wait for a yes.
+4. **No OpenSpec package**: `package.json` has no `@fission-ai/openspec`, no
+   `openspec*` skill appears, `.claude/harness.json` has no `openspec` key, and
+   `openspec/` holds only `config.yaml` with `context` and `rules`.
+5. **Upgrade from 0.15.0**, OpenSpec 2.x installed and one skill of the
+   user's own in `.agents/skills/`: `init-harness` names what it found and
+   asks. "Remove" → the `openspec*` skills are gone from both folders, the
+   user's skill and `openspec/` stay, and the package is removed by a printed
+   command. The same with a change in progress: `opsx-apply-git` goes on
+   with it.
+6. **"Keep"** in the same place, and the same upgrade on a repo with OpenSpec
+   1.x (`.claude/commands/opsx/`): the first finishes with `harnessVersion`
+   written and one line about `openspec-propose`; the second removes the
+   commands too.
 7. `.claude/docs/git-conventions.md` and `review-gates.md` exist, with the
    coverage threshold and package-manager commands actually filled in (no
    literal `{{PLACEHOLDER}}` text left over).
@@ -542,9 +546,8 @@ middleware.
    about a gate's trigger, then run this gate on the last group of an
    unrelated change — confirm it flags the drift (this run touches
    `.claude/`, so the precondition in #4 below should let it run at all).
-2. Re-run the Gate-1-negative-test scenario (`openspec config reset`) and
-   confirm this gate also independently notices the profile regression,
-   not only `init-harness`'s own check.
+2. Delete the identifier rule from `rules.proposal` in
+   `openspec/config.yaml` and confirm this gate names it.
 3. Confirm every finding is shown with a suggested fix regardless of
    verdict, and nothing is auto-applied without the human choosing to.
 

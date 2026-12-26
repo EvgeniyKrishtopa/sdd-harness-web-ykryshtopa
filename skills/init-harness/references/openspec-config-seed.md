@@ -1,24 +1,22 @@
-# Step 2e — seeding `openspec/config.yaml` with this project's context and rules
+# Step 2b — seeding `openspec/config.yaml` with this project's context and rules
 
 ## Why this file matters
 
-`openspec init` (2b) creates `openspec/config.yaml` with nothing but default
-schema settings. It is OpenSpec's own extension point: whatever `context:`
-and `rules:` it holds get mixed into every artifact OpenSpec generates —
-`proposal.md`, `design.md`, `tasks.md`, the delta specs. Left at its
-defaults, every change in this repo is drafted by an agent that knows
-nothing about the project, and Gates 1 and 2 spend their budget reviewing
-artifacts that were generated blind. Shaping the artifact before generation
-is cheaper than catching its shape at review — the same argument the review
-gates themselves rest on, except this hook is OpenSpec's, not ours.
+`opsx-propose-review` and `opsx-update-review` read `context:` and `rules:`
+before they write `proposal.md`, `design.md`, `tasks.md` or a spec. Without
+them every change in this repo is drafted by an agent that knows nothing about
+the project, and Gates 1 and 2 spend their budget reviewing artifacts that
+were generated blind. Shaping the artifact before generation is cheaper than
+catching its shape at review.
 
 ## The rule before any edit
 
-Read the file first. `openspec init` wrote it, so it exists; treat every key
-already in it as the user's. In particular **leave `schema:` alone** — it
-selects the artifact set OpenSpec generates and is not ours to change. Add
-only what is missing, and when a key we want is already present with
-different content, show the difference and ask rather than replacing.
+No file → create it, with `schema: spec-driven` as its first line: it names
+the file format, so OpenSpec's own command can read the folder too. The file
+exists → read it first and treat every key already in it as the user's:
+leave `schema:` and everything else you don't know alone, add only what is
+missing, and when a key we want is already present with different content,
+show the difference and ask rather than replacing.
 
 "Missing" is per *rule*, not per key. A repo an earlier version configured
 already has a `rules.proposal` list, so stopping at "that key exists" would
@@ -75,7 +73,7 @@ function.
 The values are this project's, not these:
 
 ```yaml
-schema: spec-driven          # written by `openspec init`; left untouched
+schema: spec-driven
 
 context: |
   Vite + React + TypeScript app; yarn; Vitest for tests; builds to dist/;
@@ -98,7 +96,6 @@ rules:
       manual check after the fact.
 ```
 
-Record nothing about this file in `.claude/harness.json` — `openspec/
-config.yaml` is OpenSpec's, and a second copy of its contents in our manifest
-would be one more pair of things to drift apart. Gate 6 reads the file
+Record nothing about this file in `.claude/harness.json`: a second copy of
+its contents in the manifest would be one more pair of things to drift apart. Gate 6 reads the file
 itself.
