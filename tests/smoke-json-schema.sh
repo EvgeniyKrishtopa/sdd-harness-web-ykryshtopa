@@ -377,7 +377,7 @@ echo "-- Instruction length --"
 # harness-audit/v0.4.0-implemented/05-design-rationale.txt, decision 8.
 # Ratchet: whenever one of these files is split, its cap tightens to the new
 # size in the same commit. 0.4.1 moved the conditional and reference-shaped
-# parts of both into references/ (init-harness 838 -> 408, opsx-apply-git
+# parts of both into references/ (init-harness 838 -> 408 -> 347, opsx-apply-git
 # 475 -> 441), so the old ceilings would have left room to grow straight back
 # into the size the split just removed.
 #
@@ -390,7 +390,7 @@ echo "-- Instruction length --"
 SKILL_LINE_CAP=250
 grandfathered_skill_cap() {
   case "$1" in
-    init-harness) echo 415 ;;
+    init-harness) echo 347 ;;
     opsx-apply-git) echo 458 ;;
     # code-review was already sitting at the flat 250-line cap before 0.6.0's
     # context7 trigger (item 9) added its own 0-token prefilter section,
@@ -614,13 +614,19 @@ done
 
 # The plugin writes and archives a change by itself (0.16.0). A call to the
 # OpenSpec command left in a skill would fail in every project without the
-# package. init-harness still installs it, so it is left out for now.
+# package. upgrade-mode.md alone may name it: it says what to remove.
 openspec_calls="$(grep -rnE 'npx[^`]*openspec|(^|[^/[:alnum:]_-])openspec (archive|config|init|instructions|list|new|show|status|update|validate)([^[:alnum:]]|$)' \
-  skills agents hooks 2>/dev/null | grep -v '^skills/init-harness/')"
+  skills agents hooks 2>/dev/null | grep -v '^skills/init-harness/references/upgrade-mode\.md:')"
 if [ -n "$openspec_calls" ]; then
   bad "the OpenSpec command is still called at: $(printf '%s' "$openspec_calls" | cut -d: -f1,2 | tr '\n' ' ')"
 else
-  ok "no skill outside init-harness calls the OpenSpec command"
+  ok "no skill, agent or hook calls the OpenSpec command"
+fi
+# Without an allow rule every call to the script would stop for a prompt.
+if grep -qF '"Bash(node \"/*/opsx-apply-git/scripts/changes.mjs\" *)"' skills/init-harness/references/permissions-template.md; then
+  ok "permissions-template.md allows changes.mjs"
+else
+  bad "permissions-template.md has no allow rule for changes.mjs"
 fi
 # That command used to add openspec/config.yaml to every document. Now a
 # skill that doesn't read the file loses the project's rules without a word.

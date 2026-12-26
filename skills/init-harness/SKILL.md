@@ -1,6 +1,6 @@
 ---
 name: init-harness
-description: Scaffolds this harness into a repository, and upgrades a repository an earlier version of the plugin already set up. Detects the project's framework (Vite or Next.js) and package manager, installs and initializes OpenSpec, seeds openspec/config.yaml with the project's context and artifact rules so changes are drafted knowing what this project is, writes .claude/docs/git-conventions.md and review-gates.md, writes the single-source-of-truth .claude/harness.json manifest every other skill and hook reads, creates or appends a pointer block to CLAUDE.md/AGENTS.md so that documentation and the auto-commit override are actually discoverable, merges permissions and .claudeignore into the target repo, and installs native git pre-commit/pre-push hooks (Husky), then proves the detected typecheck/lint/test scripts actually run and pass before declaring the repo configured. This plugin's Claude Code hooks apply automatically and need no per-project copy. Use when adding this harness to a new or existing web project, and again after "/plugin update" — "set up the harness", "init the harness here", "I just updated the plugin", "bring this repo up to the new harness version".
+description: Scaffolds this harness into a repository, and upgrades a repository an earlier version of the plugin already set up. Detects the project's framework (Vite or Next.js) and package manager, seeds openspec/config.yaml with the project's context and artifact rules so changes are drafted knowing what this project is, writes .claude/docs/git-conventions.md and review-gates.md, writes the single-source-of-truth .claude/harness.json manifest every other skill and hook reads, creates or appends a pointer block to CLAUDE.md/AGENTS.md so that documentation and the auto-commit override are actually discoverable, merges permissions and .claudeignore into the target repo, and installs native git pre-commit/pre-push hooks (Husky), then proves the detected typecheck/lint/test scripts actually run and pass before declaring the repo configured. This plugin's Claude Code hooks apply automatically and need no per-project copy. Use when adding this harness to a new or existing web project, and again after "/plugin update" — "set up the harness", "init the harness here", "I just updated the plugin", "bring this repo up to the new harness version".
 ---
 
 Run this when adding the harness to a repository, and again after the plugin
@@ -103,71 +103,24 @@ still considered configured either way.
 it: one question per optional test layer, asked only when its sign is found
 (a local service; `@playwright/test`). Neither found → no question.
 
-## Step 2 — install and initialize OpenSpec with two skills
+## Step 2 — Node version, and the project's context for its specs
 
-This harness is built on OpenSpec (spec-driven development CLI) — it is not
-optional or assumed to already be present. It needs OpenSpec **2.4 or newer**
-and only two of its workflow skills, `propose` and `explore`. The rest would
-duplicate this plugin's `opsx-*` skills and take up context.
+### 2a — Node version
 
-The npm package to install is **`@fission-ai/openspec`** — the bare
-`openspec` package name is an unrelated empty squatter package (published as
-`0.0.0`, no functionality). Both packages happen to expose a binary named
-`openspec`, so once installed the CLI is invoked the same way either way;
-the difference only matters at install time.
+Run `node --version`. The current `lint-staged` (Step 3) needs **Node >=
+22.22.1**. Older → stop and tell the user to upgrade Node first; nothing has
+been written yet.
 
-### 2a — prerequisite
+### 2b — seed `openspec/config.yaml` with this project's context and rules
 
-Check the Node version (`node --version`): OpenSpec requires **Node >=
-22.20.0**. If it's older, stop and tell the user to upgrade Node before
-continuing — don't attempt the install against an unsupported runtime.
+A change's documents and the common description of the system live in
+`openspec/`, in OpenSpec's file format. There is no package to install: this
+plugin writes and archives them itself. `openspec/config.yaml` is the only
+file to create now; `specs/` and `changes/` appear with the first change.
 
-### 2b — install and initialize
-
-1. Check whether `@fission-ai/openspec` is already a devDependency (grep
-   `package.json`).
-2. If not present, install it as a devDependency using the detected package
-   manager (`yarn add -D @fission-ai/openspec@^2.4.2` /
-   `npm install -D @fission-ai/openspec@^2.4.2` /
-   `pnpm add -D @fission-ai/openspec@^2.4.2`).
-3. Verify the install actually worked — run `npx --no-install openspec --version` and
-   confirm it prints a real semver of 2.4 or newer. Don't just check the
-   binary exists; the squatter package can resolve a bare `openspec` install
-   to a no-op binary with no visible failure.
-4. Do 2c **before** `init`: the workflow list decides which skills `init`
-   writes.
-5. Run `npx --no-install openspec init --scope project --tools claude` in the repo root if
-   `openspec/` doesn't already exist. `--scope project` is required: without
-   it the skills go to the user's home folder and are shared by every
-   project. Installing skills needs Git and access to GitHub.
-6. If `openspec/` already exists, run `npx --no-install openspec doctor` instead to
-   confirm it's healthy rather than re-initializing over existing work.
-
-### 2c — check the workflow list
-
-Run `npx --no-install openspec config list` and read the **`workflows` list**. If it is
-exactly `propose` and `explore`, go on. Otherwise **read
-`references/openspec-profile.md` now and follow it** — the setting is global
-to the user's machine, so it is never changed without their confirmation.
-
-### 2d — record the outcome
-
-Record what `openspec config list` **actually reported** in
-`.claude/harness.json` in the target repo (create the file with just this key
-if it doesn't exist yet — Step 8 fills in the rest around it; never
-overwrite this key when that step runs):
-```json
-{ "openspec": { "profile": "custom", "workflows": ["propose", "explore"] } }
-```
-Write the real values this machine reports, not this example: Gate 6 compares
-the key against live config to notice a later change.
-
-### 2e — seed `openspec/config.yaml` with this project's context and rules
-
-`openspec init` left this file at its defaults, which means every change in
-this repo would be drafted by an agent that knows nothing about the project.
-Seeding it is what makes Gates 1 and 2 review artifacts that were generated
-with context rather than blind.
+The file is what `opsx-propose-review` and `opsx-update-review` read before
+they write anything. Without it every change would be drafted by an agent that
+knows nothing about the project, and Gates 1 and 2 would review it blind.
 
 **Read `references/openspec-config-seed.md` now and follow it.** Note that
 it asks the user one question — three to five lines on what the project
@@ -277,7 +230,7 @@ into it instead. This is the actually-enforced mechanism for hard blocks
 non-detected package managers' install commands stay denied regardless of
 which one this project uses.
 
-By this point Steps 2 and 3 have already installed OpenSpec and Husky, so
+By this point Step 3 has already installed Husky and `lint-staged`, so
 denying further ad-hoc installs here doesn't block anything this skill still
 needs to do.
 
@@ -306,8 +259,8 @@ This is the single machine-readable source of truth every other skill
 plugin's `Stop` typecheck hook read instead of re-detecting the stack.
 
 **Read `references/manifest-schema.md` now and follow it** — it holds the
-full key list and what each key means. Merge into the file Step 2d already
-started; never overwrite its `openspec` key, only add the rest around it.
+full key list and what each key means. An upgrade merges into the file that
+is already there.
 
 Two rules from that file are worth stating here too, because they are the
 ones a run gets wrong: every field must be a real detected or user-confirmed
@@ -368,8 +321,8 @@ over budget → `references/claude-md-budget.md`'s split proposal, never applied
 Report Step 1b's test-layer lines (and the CI and audit job templates the user asked for), and each line appended to `.gitignore`.
 
 For a first-time install: summarize what was detected (framework, package
-manager, test runner), confirm OpenSpec is initialized and say whether
-`openspec/config.yaml` (Step 2e) got the user's domain description or only
+manager, test runner), say whether
+`openspec/config.yaml` (Step 2b) got the user's domain description or only
 the technical half — they can still add it later, and knowing it's missing
 is what prompts them to. State the coverage threshold chosen, and list the
 files written — including confirming the native pre-commit and pre-push
