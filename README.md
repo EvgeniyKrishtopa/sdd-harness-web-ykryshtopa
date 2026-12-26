@@ -6,8 +6,8 @@ stack instead of assuming one.
 
 What you get:
 
-- every change starts as an OpenSpec proposal, swept for ambiguity, reviewed,
-  and given a test plan before any code is written;
+- every change starts as a written spec, swept for ambiguity, reviewed, and
+  given a test plan before any code is written;
 - code is written in task groups, one branch and one commit per group, one
   PR per run, each PR carrying its own review trail;
 - automated reviews — architecture, spec, real-browser QA, code and test
@@ -92,7 +92,14 @@ you're missing (`react-hooks`, `jsx-a11y`, `@typescript-eslint`,
 
 ## Everyday workflow
 
-**1. `/opsx-propose-review`** — propose a change. It sizes the change
+**1. `/opsx-propose-review`** — propose a change. Put your draft spec, or a
+sentence or two, right after the command:
+
+```
+/opsx-propose-review Users can download all their notes as a CSV file.
+```
+
+It asks about anything important the draft leaves open, sizes the change
 (`short` or `full` route), drafts the artifacts, then runs the architecture
 review, the ambiguity sweep (full route), the spec review and the test plan.
 You end with every ambiguity resolved or deferred with an owner, and every
@@ -141,9 +148,11 @@ separate branch off `main`.
 deferred questions. The harness log (`.claude/harness-log/`) is committed
 with it.
 
-**6. On the last group** the change is archived through its own PR.
+**6. Run `/opsx-apply-git` again** after the merge. It takes the next groups.
+When none are left, it archives the change and updates the common description
+in `openspec/specs/`, in a PR of its own.
 
-**Small tasks outside OpenSpec** — a dependency bump, a config tweak, a
+**Small tasks without a spec** — a dependency bump, a config tweak, a
 one-file fix: ask `opsx-apply-git` for a chore run. Branch `chore/<slug>`
 off `main`, the same checks, the same PR. Installing a package stays your
 step: the agent stops and prints the exact command (`! npm install
