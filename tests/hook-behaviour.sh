@@ -534,6 +534,11 @@ rm -f .claude/harness.json
 out="$(echo '{"stop_hook_active":false}' | CLAUDE_PROJECT_DIR="$REPO" sh "$CMD/stop.sh" 2>&1; echo "EXIT=$?")"
 verdict "no manifest and no local tsc -> skip, never reach for npx" "EXIT=0" "$out"
 verdict "no manifest -> says why it skipped" "no typecheck command" "$out"
+mkdir -p node_modules/.bin
+printf '#!/bin/sh\necho "ARGS $*" >&2; exit 1\n' > node_modules/.bin/tsc; chmod +x node_modules/.bin/tsc
+out="$(echo '{"stop_hook_active":false}' | CLAUDE_PROJECT_DIR="$REPO" sh "$CMD/stop.sh" 2>&1; echo "EXIT=$?")"
+verdict "no manifest, local tsc -> its cache stays out of the project's files" "tsBuildInfoFile node_modules/" "$out"
+rm node_modules/.bin/tsc
 mv tsconfig.json tsconfig.json.off
 out="$(echo '{"stop_hook_active":false}' | CLAUDE_PROJECT_DIR="$REPO" sh "$CMD/stop.sh" 2>&1; echo "EXIT=$?")"
 verdict "no tsconfig.json -> exit 0" "EXIT=0" "$out"

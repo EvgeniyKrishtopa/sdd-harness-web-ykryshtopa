@@ -38,6 +38,12 @@ position.
   without React; `no-floating-promises` for a server.
 - Fixed: `app.use(` in Express was taken for React's `use()` and cost a
   documentation lookup on every such change.
+- Fixed: the audit script that setup offers (since 0.12.0) failed `no-undef`
+  in a project whose ESLint config knows no Node globals, so setup stopped at
+  the lint check and the pre-commit hook blocked every commit.
+- Fixed: in a repository not set up yet, the typecheck at the end of a turn
+  left `tsconfig.tsbuildinfo` in the project. Its cache is now in
+  `node_modules/.cache`.
 - New optional setting `apiUrl`, for an API on another address than the dev
   server. The skip reason of `web-qa` is now `UI and API not touched`.
 
