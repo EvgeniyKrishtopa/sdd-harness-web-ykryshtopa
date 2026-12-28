@@ -1,6 +1,6 @@
 ---
 name: dead-code-report
-description: Finds unused files, exports, types, and dependencies with knip plus the project's own configured lint rules and a commented-out-code search, sorts findings into three confidence groups, and ends with a change-proposal draft -- never deletes anything itself. Use for "найди неиспользуемый код", "что можно удалить", "мёртвый код", or in English "find unused code", "what can be deleted", "dead code report". Run manually, roughly monthly, not on every task.
+description: Finds unused files, exports, types and dependencies and ends with a draft cleanup proposal; never deletes anything. Use about once a month or on request — "find unused code", "what can be deleted", "найди неиспользуемый код", "мёртвый код".
 ---
 
 Find code nothing references anymore, and hand the result to the normal
@@ -89,7 +89,7 @@ literal, a config value, a comment. **Exit 0 with output means it found
 something: downgrade that finding to Group 3, no exceptions.** This is the
 single cheapest check in the whole command and it is not optional — skip it
 once, ship a false "delete this" on the first run, and there won't be a
-second run. See `05-design-rationale.txt`, decision 4.
+second run.
 
 This check applies to file-level Group 1 candidates. It doesn't apply to
 unused-dependency or unused-export findings the same way (there's no

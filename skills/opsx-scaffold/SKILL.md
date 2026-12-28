@@ -1,6 +1,6 @@
 ---
 name: opsx-scaffold
-description: Turns an OpenSpec change's already-approved design.md boundaries into real files at their final paths — typed signatures and stub bodies, no logic — confirms the file map with the human in one question, then commits it as its own branch before any feature code is written. Runs only when the proposal step's two observable questions (new module? new boundary crossing?) said yes and `.claude/harness.json` has scaffolding enabled; every other change skips it silently and goes straight to `opsx-apply-git`. Use for "каркас для {change}", "структура файлов {change}", "утверди карту каркаса", or in English "scaffold {change}", "file map for {change}", "confirm the scaffold structure".
+description: Creates a change's files from its approved design — types and signatures, no logic — on a branch of its own before the feature code. Only for a change marked as needing it. Use for "scaffold <change>", "file map for <change>", "каркас для <change>", "утверди карту каркаса".
 ---
 
 Turn a change's approved architecture into files before its logic gets
@@ -55,7 +55,7 @@ neighboring step, that step is scoped wrong.
    scope from step 3 still governs: a ui-plan.md component marked new that
    `tasks.md` doesn't also cover gets no file here, and a `tasks.md` file
    with no matching ui-plan.md row is drawn as before. Missing `ui-plan.md`
-   → "Fallback" in `skills/opsx-apply-git/references/ui-plan-read.md`: with
+   → "Fallback" in `${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/references/ui-plan-read.md`: with
    `designSystem.enabled` and a change that touches the interface it is
    written first, otherwise draw the map without it.
 5. Show the map to the human and ask exactly **one** `AskUserQuestion`:
@@ -78,8 +78,9 @@ neighboring step, that step is scoped wrong.
    way `architecture-review` does — `docs/adr/` first, then
    `docs/decisions/`, a 0-token `test -d` — and pass whichever exists.
    Delegate to the `architecture-reviewer` subagent (`Agent` tool) in its
-   scaffold-review mode, handing it: this branch's diff against its parent
-   branch (`git diff <parent>..HEAD`; empty → step 7's commit is missing), `design.md` (including its sequence diagrams), `tasks.md`, and
+   scaffold-review mode, handing it: the range `<parent>..HEAD` of this branch
+   (`git diff --stat` on it is empty → step 7's commit is missing), not the
+   diff's text, `design.md` (including its sequence diagrams), `tasks.md`, and
    the decisions-folder path if one exists. Also pass the manifest's
    `disabledRules` array as context, the same way `architecture-review`
    does — an empty or missing array disables nothing.
@@ -88,21 +89,15 @@ neighboring step, that step is scoped wrong.
      unresolved CONFIRMED finding. A fix lands as its own commit on this
      same scaffold branch, never an amend.
    - **Clean, or PLAUSIBLE-only** — continue to the next step.
-   Then append one line to a log file of this run's own,
-   `.claude/harness-log/<branch>--scaffold-review--<UTC time>.jsonl` — see
-   `skills/architecture-review/SKILL.md`'s own logging step for the exact
-   `jq` command, file name and field meanings, with `scaffold-review` in
-   place of `architecture-review` in both — with `gate: "scaffold-review"` and
-   `group` carrying this change's route: `openspec/changes/<change>/.route`'s
-   first line, `short` or `full`; missing → treat as `full`, the same rule
-   `architecture-review` uses (this gate runs at change scope, not per task
-   group). `fixIterations`/`escalatedToHuman` are always `0`/`false`: a
-   CONFIRMED finding here is fixed by hand in conversation, not by
-   `debug-loop`.
+   Then log it. `--group` is the change's route, the first line of its
+   `.route` (missing → `full`); the rest as in `architecture-review`:
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" log --change '<change-slug>' --group '<short|full>' --gate scaffold-review --verdict <clean|plausible|confirmed> --duration-ms <ms> --tokens <subagent_tokens> --model <model> --confidence <high|low>
+   ```
 9. Append the "Scaffold map" section to `design.md` — see below.
 10. If the human rejected a real alternative during step 5's conversation,
     record it through the existing decision threshold
-    (`skills/opsx-apply-git/references/decision-threshold.md`). No rejected
+    (`${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/references/decision-threshold.md`). No rejected
     alternative → write nothing; a decision record for every single
     scaffold is not the goal.
 11. Commit the map and the decision record, if there is one

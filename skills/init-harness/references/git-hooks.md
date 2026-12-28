@@ -1,6 +1,6 @@
 # Step 3 — installing the native git hooks
 
-Why these exist alongside this plugin's Claude Code hooks: `hooks/hooks.json`
+Why these exist alongside this plugin's Claude Code hooks: `../../../hooks/hooks.json`
 only fires when **Claude itself** runs `git commit`/`git push` through the
 Bash tool. It does nothing when the human commits or pushes directly from a
 terminal with no agent involved. Real git hooks close that gap, so bad
@@ -18,11 +18,21 @@ of once per commit.
 1. If Husky and `lint-staged` aren't already devDependencies, install both
    (`yarn add -D husky lint-staged` / `npm install -D husky lint-staged` /
    `pnpm add -D husky lint-staged`) and run Husky's init (`npx husky init`).
-2. Write `.husky/pre-commit` with the detected package manager's commands,
-   chained so any failure blocks the commit:
+2. Copy `../../../hooks/secret-scan.sh` from the plugin's root folder (three levels
+   above this file's folder; write its full path without `..`) to
+   `.husky/secret-scan.sh`. It is the same check the plugin runs before
+   Claude's own commits, so both know the same kinds of keys. Then write
+   `.husky/pre-commit` with the detected package manager's commands, chained
+   so any failure blocks the commit:
+   ```sh
+   # pre-commit: secrets first; a commit of the harness log alone needs no other check
+   sh .husky/secret-scan.sh || exit 1
+   if git diff --cached --name-only | grep -qvxE '\.claude/harness-log(\.jsonl|/[^/]+\.jsonl)'; then
+     <pm> typecheck && <pm> lint && npx lint-staged
+   fi
    ```
-   <pm> typecheck && <pm> lint && npx lint-staged
-   ```
+   A line that only looks like a secret passes with the words
+   `secret-scan: allow` in a comment on it.
    (e.g. `yarn typecheck && yarn lint && npx lint-staged`, or the npm/pnpm
    equivalents — use whatever script names actually exist in this project's
    `package.json`; don't invent script names that aren't there, ask the user

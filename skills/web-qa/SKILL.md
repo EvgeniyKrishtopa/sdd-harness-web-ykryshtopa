@@ -1,6 +1,6 @@
 ---
 name: web-qa
-description: Checks a change on the running app — its UI flows in a real browser through the Playwright MCP server, its API endpoints with live requests to the local server. A must-pass gate with a fix loop, run once per change on its last task group, before code-review. Not applicable to changes that touch neither UI nor an endpoint.
+description: Checks a change on the running app (Gate 3) — its screens in a real browser through the Playwright MCP server, its API endpoints with live requests. Must pass, with a fix loop. Use once per change, on its last task group, before code-review; not for changes with no UI and no endpoint.
 ---
 
 Run **Gate 3** of this project's review pipeline: web QA.
@@ -12,63 +12,53 @@ is green (typecheck/lint/tests pass), and **before** Gate 4 (code-review).
 Groups that aren't the last one skip this gate entirely — a full browser
 pass runs once per change, not once per group.
 
-## Applicability — which passes run
+## What to check — which passes run
 
-| The change's whole diff touches | Pass |
+Everything below looks at the **whole change**, the range this prints:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" task-base --change '<change-slug>'
+```
+
+Never compare with the parent branch: earlier runs are already merged into it,
+so a page the first run added would not be in the diff of the last one. A
+chore run, or the user calling this on its own → the branch against main.
+
+| The range touches | Pass |
 | --- | --- |
 | user-facing UI | browser — this file |
 | code that answers requests: a controller, a route, a resolver, a webhook | API — **read `references/api-pass.md` and follow it** |
 | both | both on one server start, API first |
 | neither | none — say so, log `skipped`, go straight to Gate 4 |
 
-The API pass alone needs only the server steps, the environment check, the
-fix loop, the teardown and the log below. Its requests go through
+The API pass alone needs only the server, the environment check, the fix
+loop, the teardown and the log below. Its requests go through
 `node "${CLAUDE_PLUGIN_ROOT}/skills/web-qa/scripts/api-request.mjs"`.
 
-## Read the stack manifest, then run the dev server as a scoped background process
+## Start the server
 
-1. Read `.claude/harness.json` (written by `init-harness`) for `framework`,
-   `runCmd`, `scripts.dev`, `devServerUrl`, `apiUrl`, and the scenarios
-   directory (see "Replay recorded scenarios" below). Never re-detect the
-   stack here. If the manifest is missing, stop and tell the user to run
-   `init-harness` first.
-2. Browser pass only: confirm Playwright's browsers are installed first:
-   `npx playwright install chromium` (add other engines only if
-   this change's flows need them). On a machine that already has them this
-   is a fast no-op; skipping it means Gate 3 fails on a missing browser
-   binary instead of on an actual app defect.
+1. `.claude/harness.json` has `framework`, `runCmd`, `scripts.dev`,
+   `devServerUrl`, `apiUrl` and the scenarios directory. Never detect the
+   stack here. No manifest → stop, `init-harness` comes first.
+2. Start it with the plugin's script, which waits until it answers:
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" server start
+   ```
+   `url=…` is the address to use from here on, not `devServerUrl`: a taken
+   port moves some servers to the next one. A refusal says why:
+   - another program already answers on that address → name the port to the
+     human and stop; its answers would pass for this change's;
+   - the server died or never answered → a Gate 3 failure, with the output it
+     printed. Never guess an address.
 
-   This plugin's Playwright **MCP server** (not the `playwright` test
-   package) stays resident for the whole session per `mcp-config.json`,
-   whether or not this gate ever runs. Run often → install
-   `@playwright/mcp` as a devDependency so `npx` skips a registry check each
-   session; rarely → the README recommends disabling it via `/mcp`.
-3. Run `curl -s <devServerUrl>` once and note whether something already
-   answers there. Then start the dev server **in the background** (`run_in_background` on the
-   Bash tool, or the run harness's background-job equivalent) — never
-   foreground, since `<runCmd> <scripts.dev>` (e.g. `yarn dev`, `npm run
-   dev`, `pnpm dev`) is a long-lived process that would otherwise block the
-   rest of this gate. Keep its stdout readable and note its PID/job id for
-   teardown below.
-4. **Read the actual URL the dev server printed** — don't treat
-   `devServerUrl` from the manifest as authoritative. Vite (and other dev
-   servers) silently bump to the next free port when the configured one is
-   taken, e.g. `5173` busy → `5174`, and print the real address to stdout on
-   startup (`Local: http://localhost:5174/`). Poll the background process's
-   output for that line and parse the live URL out of it, bounded to ~30s at
-   1-2s intervals — trusting `devServerUrl` risks QA-ing a stale server on
-   the configured port while this change's own sits elsewhere. No such line:
-   - nothing answered before step 3's start and `devServerUrl` answers now →
-     use it, don't wait the window out: Nest and Express often print no address;
-   - something did answer before → stop: another program holds the port, and its
-     answers would pass for this change's. Name the port to the human;
-   - the process died → tear down (below) and report its output as a Gate 3
-     failure; never guess a URL.
-5. Poll the real URL (`curl -s <url>`) for a response (HTML for the browser
-   pass, any answer for the API pass) before handing off to the reviewer, bounded to ~60s at 1-2s intervals — don't let the QA pass start
-   against a server that's still compiling, but also don't let a server that
-   never comes up hang the gate forever. If the timeout is hit, tear down
-   (below) and report it as a Gate 3 failure.
+   `server output` in place of `server start` prints what the server wrote
+   since the last call.
+3. Browser pass: the Playwright MCP server of this plugin uses its own
+   Chromium. The agent reports that the browser is missing → installing is the
+   human's step, once per version of that server. Ask for
+   `! npx -y @playwright/mcp@0.0.78 install-browser chromium` and wait. The
+   recorded scenarios run on the project's own Playwright, which has a browser
+   of its own: `! npx playwright install chromium`.
 
 ## Check the environment before anything runs against it
 
@@ -91,9 +81,8 @@ Only when the script ran and exited 0, tell `web-qa-manual-tester`
 ## Replay recorded scenarios before the manual pass
 
 Read the scenarios directory from `.claude/harness.json` — `tests.e2e.dir`
-first, then the pre-0.11.0 `webQaScenariosDir`, then the default:
-`jq -r '.tests.e2e.dir // .webQaScenariosDir // "tests/web-qa-scenarios"'
-.claude/harness.json` (call the result `<scenariosDir>`). If the
+first, then the pre-0.11.0 `webQaScenariosDir`, then the default
+`tests/web-qa-scenarios` (call it `<scenariosDir>`). If the
 directory holds a recorded scenario file, run them first (0 tokens): `npx playwright test
 <scenariosDir> --grep-invert "(<externalTag>|@local-stack)(?![\w-])"` —
 `tests.e2e.externalTag` (default `@external`), the config may lack its own
@@ -116,7 +105,8 @@ checkout's own diff.
 
 1. List the flows (one per `ui-plan.md` screen row, else per page/route
    file or shared component in the diff) and pass the list to the `web-qa-manual-tester`
-   subagent (`Agent` tool) as its start. Its `model`: `models.webQa` is
+   subagent (`Agent` tool) as its start, with the output of
+   `git diff --name-only <range>`: it has no shell of its own. Its `model`: `models.webQa` is
    `haiku` or missing and there are **more than three flows** → `sonnet`;
    otherwise `models.webQa` as set, missing → the agent's own default.
    Say it in one line: `5 flows → sonnet`; fix-loop re-runs keep that model. The subagent drives the **Playwright MCP server**
@@ -124,15 +114,15 @@ checkout's own diff.
    against the running dev server — this plugin's own pinned server only
    (`mcp__plugin_sdd-harness-web-ykryshtopa_playwright__browser_*`), never a
    Playwright MCP the project or the user supplies at some other version;
-   the reasoning is in `agents/web-qa-manual-tester.md`. If
+   the reasoning is in `${CLAUDE_PLUGIN_ROOT}/agents/web-qa-manual-tester.md`. If
    `tests.integration.healthCheck` passes and `mailCatcherUrl` is set, pass
    that address so the agent reads emails itself. Disabled via `/mcp`
    → the agent refuses to launch, which is the intended loud failure. Scope
-   its flows to the *whole change's* diff against the parent branch, not
+   its flows to the *whole change's* range above, which you pass to it, not
    just the last group, so the final pass covers everything the change
    touched — the replay above already re-verified whatever earlier changes
    recorded, so this pass is what covers what's actually new — including
-   the UI States Matrix `agents/web-qa-manual-tester.md` requires for each
+   the UI States Matrix `${CLAUDE_PLUGIN_ROOT}/agents/web-qa-manual-tester.md` requires for each
    touched surface. An unaddressed state reads the same as an unexercised
    flow: incomplete, not a pass by default. **States, per surface, first
    match wins:** `design.md`'s Mermaid `sequenceDiagram` for that flow, if found (error branches plus happy path) → those states, overriding the subagent's default; else `ui-plan.md`'s screen row matching the flow's destination screen by screen name (a multi-screen flow consults each row crossed), if found → its states column, overriding the default the same way; else the subagent's own default matrix.
@@ -141,7 +131,7 @@ checkout's own diff.
    background sync, each PASS/FAIL, not applicable or not verified, with a
    reason), and a per-surface Keyboard Pass — reachability, focus
    visibility, tab order, modal focus-trap/Escape, same format, reported
-   beside the matrix, not folded into it (`agents/web-qa-manual-tester.md`).
+   beside the matrix, not folded into it (`${CLAUDE_PLUGIN_ROOT}/agents/web-qa-manual-tester.md`).
 
 ## This is a must-pass gate with a fix loop, not CONFIRMED/PLAUSIBLE
 
@@ -209,40 +199,27 @@ maintenance debt, not a safety net.
    the report from step 1's per-flow answers, not a single aggregate line;
    what was actually written fills the `kind:"web-qa-flows"` log line below.
 
-## Tear down the dev server whenever this gate exits
+## Stop the server whenever this gate exits
 
-Stop the background dev server using the PID/job id captured at startup
-(e.g. `kill <pid>`) on **every** exit path out of this gate, not only the
-happy one: the fix loop settling (all-PASS, or an explicit human override),
-a startup/health-check timeout (steps 4-5 above), or the subagent erroring
-out before producing a verdict. A server left running collides with whatever
-the next gate or group needs on the same port.
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" server stop
+```
+
+On **every** way out, not only the good one: the fix loop settled, the
+environment check failed, the agent broke off. It stops only the process
+`server start` started. One left running takes the port the next step needs.
 
 ## Log this gate's run
 
 After the fix loop settles (all-PASS, or an explicit human override), or right
-after an environment failure stopped the gate, append
-one line to this branch's log file, `.claude/harness-log/<branch>.jsonl` (create it if absent), 0 model tokens:
+after an environment failure stopped the gate. Two lines, or the third alone
+when no pass applied:
 
 ```bash
-mkdir -p .claude/harness-log
-printf '%s\n' "$(jq -nc \
-  --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  --arg change "<change-slug>" \
-  --arg group "-" \
-  --arg gate "web-qa" \
-  --arg verdict "<clean|confirmed|skipped>" \
-  --arg skipReason "<UI and API not touched, when verdict is skipped; empty otherwise>" \
-  --argjson durationMs <elapsed-ms> \
-  --argjson tokensTotal <subagent_tokens from the <usage> block, both passes added up, 0 when skipped> --arg tokensNote "<empty when tokensTotal is a real figure; why it is null otherwise>" \
-  --arg model "<model the subagent actually ran on>" \
-  --arg reviewConfidence "<high|low, from the subagent's own Output; empty when skipped>" \
-  --argjson fixIterations <total debug-loop attempts across every FAIL this run, 0 if none> \
-  --argjson escalatedToHuman <true iff any debug-loop invocation this run hit maxFixAttempts> \
-  '{ts:$ts,change:$change,group:$group,gate:$gate,verdict:$verdict,skipReason:$skipReason,durationMs:$durationMs,tokensTotal:$tokensTotal,tokensNote:$tokensNote,model:$model,reviewConfidence:$reviewConfidence,fixIterations:$fixIterations,escalatedToHuman:$escalatedToHuman}')" \
-  >> ".claude/harness-log/$(git branch --show-current | sed "s#/#--#g").jsonl"
+node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" log --change '<change-slug>' --gate web-qa --verdict <clean|confirmed> --duration-ms <ms> --tokens <subagent_tokens, both passes added up> --model <model> --confidence <high|low> --fix-iterations <n>
+node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" log-flows --change '<change-slug>' --recorded '[{"flow":"<name>","file":"<scenariosDir>/<flow-slug>.spec.ts"}]' --declined '["<name>"]'
+node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" log --change '<change-slug>' --gate web-qa --verdict skipped --skip-reason 'UI and API not touched'
 ```
 
-Field by field — what fills each one, when it is `null`, and the second
-line this gate writes right after (`kind:"web-qa-flows"`, recorded and
-declined flows) — is in `references/log-fields.md`; read it now and follow it.
+What fills each value is in `references/log-fields.md`; read it now and follow
+it.

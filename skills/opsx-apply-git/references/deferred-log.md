@@ -40,7 +40,7 @@ For each such task:
 4. Add ` <!-- deferred: docs/deferred.md -->` to the end of the task line,
    once. Leave the checkbox, the `blocked` marker, and the rest of the line
    exactly as they are: §3 reads them to pick the next run, and §5 reads
-   them to decide when to archive.
+   them to tell whether the change is finished.
 5. Stage `docs/deferred.md` by its explicit path with the rest of that
    commit.
 
@@ -55,7 +55,8 @@ that commit.
 
 ### 3. The change is archived
 
-In §5, after the change is moved to the archive and before the `chore: archive` commit: if
+After the change is moved to the archive (`finish-change.md`, "Archive a
+finished change") and before the `chore: archive` commit: if
 `docs/deferred.md` has a `## <change-slug>` heading, add one line right
 under it:
 

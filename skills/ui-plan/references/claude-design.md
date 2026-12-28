@@ -96,7 +96,8 @@ None → say so and go on. Otherwise show the whole list and ask what to do
 with each:
 
 - **change the spec** → edit the change's artifacts now; a requirement or a
-  criterion changed → re-run `spec-review` and `test-plan`;
+  criterion changed and they already ran → re-run `spec-review` and
+  `test-plan`;
 - **change the mockup** → wait as in section 2, then read it again;
 - **leave it** → one line under the table in `ui-plan.md`: what differs, and
   that the user kept it.
@@ -110,7 +111,7 @@ source is `<link>#artboard-<file>`, where `<file>` has no `.dc.html` and any
 `.` or `/` left in it is a `-`.
 
 `ui-plan` was started on its own and the change has no spec PR yet → after
-the table go on with `opsx-propose-review`'s step 10.
+the table go on with `opsx-propose-review`'s step 6.
 
 ## A revised spec
 

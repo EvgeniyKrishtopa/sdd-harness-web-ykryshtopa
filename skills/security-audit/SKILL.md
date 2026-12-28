@@ -1,6 +1,6 @@
 ---
 name: security-audit
-description: Deep security audit of the whole project, one area, or the current branch, on demand — maps every entry point, traces each from the caller to the data, and reports holes with the attack, the damage and the fix; changes nothing. Slow and expensive (Opus at xhigh effort), so use it only when the user explicitly asks for a security audit, never as a step of implementing a change and never for an ordinary look at a diff before a push — that is code-review. Use for "проверь безопасность проекта", "глубокий аудит безопасности", "найди уязвимости", or in English "security audit", "deep security check", "find vulnerabilities in this project".
+description: Deep security audit of the whole project, one area or the current branch, with a report of holes and fixes; changes nothing. Slow and expensive, only when the user asks for it, never for an ordinary diff — "security audit", "find vulnerabilities in this project", "проверь безопасность проекта", "найди уязвимости".
 argument-hint: "[path | branch]"
 ---
 

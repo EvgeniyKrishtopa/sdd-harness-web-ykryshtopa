@@ -1,6 +1,6 @@
 ---
 name: init-harness
-description: Scaffolds this harness into a repository, and upgrades a repository an earlier version of the plugin already set up. Works for any web app or Node server with one package.json. Detects the framework and package manager, seeds openspec/config.yaml with the project's context and artifact rules so changes are drafted knowing what this project is, writes .claude/docs/git-conventions.md and review-gates.md, writes the single-source-of-truth .claude/harness.json manifest every other skill and hook reads, creates or appends a pointer block to CLAUDE.md/AGENTS.md so that documentation and the auto-commit override are actually discoverable, merges permissions and .claudeignore into the target repo, and installs native git pre-commit/pre-push hooks (Husky), then proves the detected typecheck/lint/test scripts actually run and pass before declaring the repo configured. This plugin's Claude Code hooks apply automatically and need no per-project copy. Use when adding this harness to a new or existing web project, and again after "/plugin update" — "set up the harness", "init the harness here", "I just updated the plugin", "bring this repo up to the new harness version".
+description: Sets up this harness in a web app or Node server with one package.json, and upgrades a repository an earlier version of the plugin set up. Use when adding the harness, and again after "/plugin update" — "set up the harness", "init the harness here", "I just updated the plugin".
 ---
 
 Run this when adding the harness to a repository, and again after the plugin
@@ -41,8 +41,10 @@ Then take exactly one of these four branches:
 
 1. **`.claude/harness.json` doesn't exist** → FIRST-TIME INSTALL. Run Steps
    1-10 below as written.
-2. **`harnessVersion` equals `plugin_version`** → nothing to do. Say so —
-   naming the version — and stop without touching anything. (Re-running the
+2. **`harnessVersion` equals `plugin_version`** → nothing to do in the
+   repository. Only if `.claude/settings.local.json` lacks this machine's
+   script rules, write them (Step 6, second block): a colleague set the
+   repository up. Say so, naming the version, and stop. (Re-running the
    whole questionnaire against an already-configured repo, which is what
    this skill did before, wastes the user's time re-answering questions the
    manifest already holds.) If the user explicitly asks for a re-run anyway
@@ -128,14 +130,21 @@ actually is — so this step is not fully unattended.
 
 ## Step 3 — install native git hooks (not just Claude Code hooks): fast checks on commit, full coverage on push
 
+**First prove the commands these hooks will run.** Read
+`references/toolchain-proof.md` now and run its checks 1-3, in both modes, on
+a clean tree (dirty → ask the user to commit or stash first; a lint failure
+from their own uncommitted work would be blamed on the harness). One not
+satisfied → stop the whole run here, before a package, a hook or the manifest
+is written: a wrong script name would otherwise block every commit.
+
 This plugin's Claude Code hooks only fire when **Claude itself** commits or
 pushes through the Bash tool — they do nothing when the human commits from a
 terminal. Native git hooks close that gap. Do this now, **before Step 6**
 writes `permissions.deny`: that step denies `npm install`/`add` and
 equivalents, which would block installing Husky and `lint-staged` afterward.
 
-**Read `references/git-hooks.md` now and follow it.** It covers both hook
-files, the `lint-staged` config, the package-manager-specific audit command
+**Then read `references/git-hooks.md` and follow it.** It covers both hook
+files, the secret scan they share with this plugin, the `lint-staged` config, the package-manager-specific audit command
 (including the yarn 1 vs yarn 2+ split), and the never-clobber rule for a
 repo that already has hooks.
 
@@ -208,27 +217,25 @@ upgrade mode, since a repo set up by an earlier version never got them:
 
 ## Step 6 — merge permissions allow/deny into `.claude/settings.json`
 
-This plugin's `hooks/hooks.json` (commit/merge/push guards,
+This plugin's `${CLAUDE_PLUGIN_ROOT}/hooks/hooks.json` (commit/merge/push guards,
 `.claudeignore` enforcement, typecheck-before-stop, session banner) is loaded
 automatically for this repo as soon as the plugin is enabled — the same way
 its skills and agents are. There is nothing to copy or merge for hooks; do
 not write a `hooks` key into the target repo's own `.claude/settings.json`,
-and do not maintain a second copy of `hooks/hooks.json` there. A per-project
+and do not maintain a second copy of `${CLAUDE_PLUGIN_ROOT}/hooks/hooks.json` there. A per-project
 copy would drift from the plugin's version the first time either one is
 edited, and there is no mechanism keeping the two in sync.
 
 What the target repo's own `.claude/settings.json` **does** need is a
 `"permissions"` key — that's a project-level setting, not something a plugin
-can ship on the project's behalf. Merge `references/permissions-template.md`'s
-`allow`/`deny` arrays into the target repo's `.claude/settings.json`,
-substituting all six of its placeholders (`{{PACKAGE_MANAGER}}`,
-`{{BUILD_DIR}}`, `{{SERVE_SCRIPT}}`, `{{LOCKFILE}}`, `{{DEV_SERVER_URL}}`, `{{TEST_RUNNER_CMD}}`;
-values and the drop-the-line cases are in that file's header) — and never
-overwrite an existing `permissions` block: merge and de-duplicate entries
-into it instead. This is the actually-enforced mechanism for hard blocks
-(secrets, destructive commands) — see that file's notes on why the three
-non-detected package managers' install commands stay denied regardless of
-which one this project uses.
+can ship on the project's behalf. **Read `references/permissions-template.md`
+now and follow it.** It has two blocks: `allow`/`ask`/`deny` for the target
+repo's `.claude/settings.json`, and the rules for this plugin's own scripts
+for `.claude/settings.local.json`. Substitute all six placeholders
+(`{{PACKAGE_MANAGER}}`, `{{BUILD_DIR}}`, `{{SERVE_SCRIPT}}`, `{{LOCKFILE}}`,
+`{{TEST_RUNNER_CMD}}`; values and the drop-the-line cases are in that file's
+header; `{{PLUGIN_ROOT}}` is `${CLAUDE_PLUGIN_ROOT}`), and never overwrite an
+existing `permissions` block: merge and de-duplicate entries into it instead.
 
 By this point Step 3 has already installed Husky and `lint-staged`, so
 denying further ad-hoc installs here doesn't block anything this skill still
@@ -240,7 +247,7 @@ The user may expect a `.claudeignore` file the way `.gitignore` works.
 **Be upfront that this isn't an official Claude Code mechanism** — nothing
 reads a file of this name built-in, and Anthropic's guidance is
 `permissions.deny` (Step 6) instead. This plugin makes it meaningful anyway
-by pairing it with a `PreToolUse` hook (already active via `hooks/hooks.json`,
+by pairing it with a `PreToolUse` hook (already active via `${CLAUDE_PLUGIN_ROOT}/hooks/hooks.json`,
 matcher `Read|Grep|Glob`, nothing to install here) that reads `.claudeignore`
 and denies matching reads — see `references/claudeignore-template.md`.
 
@@ -250,7 +257,8 @@ and denies matching reads — see `references/claudeignore-template.md`.
 2. When reporting in Step 10, state plainly that `.claudeignore` is a
    convenience/noise-reduction layer enforced by this plugin's own hook, not
    a Claude Code native feature, and that secrets/destructive-command
-   protection lives in `permissions.deny` instead.
+   protection lives in `permissions.deny` instead. Add that those rules
+   compare text and `/sandbox` is the stronger limit.
 
 ## Step 8 — write the full stack manifest: `.claude/harness.json`
 
@@ -268,35 +276,20 @@ value (never a literal placeholder — ask rather than guess), and
 `harnessVersion`/`toolchainVerifiedAt` are **not** written here — they are
 claims about a finished run, which Step 8b writes once it passes.
 
-## Step 8b — prove the toolchain actually runs
+## Step 8b — finish the toolchain proof
 
-Everything up to here has *detected* a toolchain. Nothing has *run* it. A
-project whose script is called `type-check` rather than `typecheck` gets a
-`.husky/pre-commit` that fails on every commit and a `Stop` hook reporting
-"script not found" as if it were a type error — neither surfacing during
-setup. An instruction to be careful is not a check; this step is the check.
-It runs in **both** modes, on a clean tree (dirty → ask the user to commit
-or stash first; a lint failure from their own uncommitted work would be
-blamed on the harness).
-
-**Read `references/toolchain-proof.md` now and follow it.** Its checks, in
-order: (1) `scripts.typecheck` (TypeScript only), `scripts.lint`,
-`scripts.testCoverage` name real `package.json` keys — a mismatch is fixed in
-the manifest *and* the hook; (2) typecheck and lint exit 0; (3) the tests run and at
-least one passes — read the count, `--passWithNoTests` makes an empty run
-look green; (4) any of the three not satisfied → stop the whole run, leaving
-`harnessVersion` and `toolchainVerifiedAt` unwritten. Services down for the
-integration tests: not a failure — the manifest block and its pre-push link
-both stay, one report line.
-
-Only once all three pass does this step write `harnessVersion` and
-`toolchainVerifiedAt`. That pair is the difference between "the harness found
+Step 3 ran the project's own commands before anything was installed. Since
+then this run has added packages and files, so run `scripts.lint` and
+`scripts.testCoverage` once more, as `references/toolchain-proof.md` section
+5 says. Both pass → that section writes `harnessVersion` and
+`toolchainVerifiedAt`. The pair is the difference between "the harness found
 these names" and "the harness ran these commands" — do not write either one
-on any other path. Then **read `references/linter-ruleset.md` now and
-follow it** — a recommendation, not a fourth check: it reports which rule
-sets the project's linter config is missing, without stopping the run or
-writing anything; a linter other than ESLint skips this with one explicit
-line saying so.
+on any other path.
+
+Then **read `references/linter-ruleset.md` now and follow it** — a
+recommendation, not a check: it reports which rule sets the project's linter
+config is missing, without stopping the run or writing anything; a linter
+other than ESLint skips this with one explicit line saying so.
 
 ## Step 9 — create or append CLAUDE.md's harness pointer block
 
@@ -312,7 +305,7 @@ short (the line budget is in `references/claude-md-budget.md`).
 
 In upgrade mode, report the shorter form Step 0 describes — version
 transition, files created, appended to, left alone — not the full summary below.
-Either mode: state that the three scripts were run and passed (Step 8b),
+Either mode: state that the three scripts were run and passed (Steps 3 and 8b),
 naming them — the one thing in the report the user can't infer from the file
 list, and the difference between "the harness found these names" and "the
 harness ran these commands". Also report both counts from

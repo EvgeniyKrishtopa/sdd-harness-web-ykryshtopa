@@ -21,7 +21,7 @@ either sitting empty or collecting everything:
 `opsx-apply-git` applies this rule at both points a decision actually
 surfaces — an autonomous isolated group (§3 Case A) and a judgement-heavy
 group (§3 Case B) alike, filtered first through
-`skills/opsx-apply-git/references/decision-threshold.md`'s bar. Which branch
+`../../opsx-apply-git/references/decision-threshold.md`'s bar. Which branch
 the work happened to fall into decides the record's *state* (see States
 below), never whether it gets written at all.
 
@@ -39,7 +39,7 @@ has confirmed the decision yet, and there was no human in the loop to ask.
 Everything else that writes a decision (Case B, where a human is already
 discussing it live; `record-decision`, invoked directly by a human) writes
 `Accepted` immediately — the confirmation already happened in the act of
-recording it. See `skills/opsx-apply-git/references/decision-threshold.md`
+recording it. See `../../opsx-apply-git/references/decision-threshold.md`
 for the bar that decides whether a decision gets recorded at all.
 
 ## Editing rule

@@ -217,7 +217,7 @@ and the `// pages:` line come from the recording, like any scenario's.
 Three things the template must keep: a unique email per run (a rerun
 otherwise fails on "user already exists"); polling with a deadline, never a
 fixed wait; the mail catcher's address from the manifest, never a guess.
-It is a recorded scenario too, so `skills/web-qa/references/recording-rules.md`
+It is a recorded scenario too, so `../../web-qa/references/recording-rules.md`
 holds for it in full: the `// pages:` line, the change tag, the hydration
 wait before the first form action, three green runs before it is kept.
 Labels, routes and the signed-in check are the project's own — the ones

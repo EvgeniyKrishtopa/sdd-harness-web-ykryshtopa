@@ -1,6 +1,6 @@
 ---
 name: architecture-review
-description: Reviews an OpenSpec design.md for architecture risks — boundary violations, mixed concerns, god components/services, circular dependencies, duplicated domain logic, unnecessary global state, and missing or incomplete sequence diagrams for boundary-crossing flows. Use right after a design.md is drafted, before any change touching 2+ layers is implemented. Architecture in already-written code is reviewed by deep-reviewer from the code-review skill, not here.
+description: Reviews an OpenSpec change's design.md (Gate 1) for boundary, coupling and duplication risks and missing sequence diagrams. Use right after the design is drafted, before any code. Code that already exists is reviewed by code-review, not here.
 effort: high
 ---
 
@@ -51,10 +51,7 @@ assume a change opted into the cheaper route it never asked for.
    point in the workflow.
 3. On a **full** route, think through the boundary/coupling implications
    step by step before handing a verdict to the user, rather than
-   pattern-matching a snap judgment — native extended thinking covers this
-   in one pass; the `sequential-thinking` MCP server this project used to
-   require for it is redundant with that and has been removed
-   (cost-optimization #39). On a **short** route, skip straight to the
+   pattern-matching a snap judgment. On a **short** route, skip straight to the
    agent's own verdict — the checklist itself still runs in full; only this
    extra deliberation pass is size-gated.
 
@@ -84,49 +81,12 @@ runs and what happens with its verdict.
 
 ## Log this gate's run
 
-After delivering the verdict above, append one line to
-a new log file of its own, `.claude/harness-log/<branch>--architecture-review--<UTC time>.jsonl`
-in the target repo — a plain shell append, 0 model tokens. This check runs on
-the change's parent branch, where nothing commits the log; a file of its
-own per run means two group PRs never carry the same file
-(`skills/opsx-apply-git/references/log-findings.md`, "Where the log lives"):
+After the verdict, once the agent's `<usage>` block has arrived:
 
 ```bash
-mkdir -p .claude/harness-log
-printf '%s\n' "$(jq -nc \
-  --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  --arg change "<change-slug>" \
-  --arg group "<route: short|full>" \
-  --arg gate "architecture-review" \
-  --arg verdict "<clean|plausible|confirmed>" \
-  --arg skipReason "" \
-  --argjson durationMs <elapsed-ms> \
-  --argjson tokensTotal <subagent_tokens from the <usage> block> --arg tokensNote "<empty when tokensTotal is a real figure; why it is null otherwise>" \
-  --arg model "<model architecture-reviewer actually ran on>" \
-  --arg reviewConfidence "<high|low, from architecture-reviewer's own Output>" \
-  --argjson fixIterations 0 \
-  --argjson escalatedToHuman false \
-  '{ts:$ts,change:$change,group:$group,gate:$gate,verdict:$verdict,skipReason:$skipReason,durationMs:$durationMs,tokensTotal:$tokensTotal,tokensNote:$tokensNote,model:$model,reviewConfidence:$reviewConfidence,fixIterations:$fixIterations,escalatedToHuman:$escalatedToHuman}')" \
-  >> ".claude/harness-log/$(git branch --show-current | sed "s#/#--#g")--architecture-review--$(date -u +%Y%m%dT%H%M%SZ).jsonl"
+node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" log --change '<change-slug>' --group '<short|full>' --gate architecture-review --verdict <clean|plausible|confirmed> --duration-ms <ms> --tokens <subagent_tokens> --model <model> --confidence <high|low>
 ```
 
-Fill in the change slug, the verdict this run resolved to, the wall-clock
-time spent from delegating to `architecture-reviewer` to receiving its
-response, the model it actually ran on (`group` carries this run's route,
-`short` or `full`, in place of the task-group id this gate has none of —
-it always runs at change scope), and its stated `reviewConfidence`.
-`skipReason` is always empty here — this gate never logs `verdict:
-"skipped"` itself. `tokensTotal` is the `subagent_tokens` figure from the
-`<usage>` block the environment appends after the `architecture-reviewer`
-delegation returns —
-never estimate this from `durationMs` or any other proxy.
-Write the line only once `<usage>` has arrived — a background delegation
-reports first. If it never arrives, `tokensTotal` is `null` and
-`tokensNote` says why; never `0`, which `harness-stats` reads as a free run.
-`fixIterations`/`escalatedToHuman` are always `0`/`false` here, literally —
-never computed — because this gate reviews a proposed design
-directly; there is no `debug-loop` fix cycle attached to Gate 1 for either
-field to describe. If `jq` isn't available, construct the
-equivalent JSON line with `printf` instead. A failed log write never blocks
-the gate — note it in the report and move on; this is a diagnostic aid, not
-part of the pass/fail logic.
+`--group` carries the change's route, since this gate has no task group.
+`<usage>` never arrived → `--tokens null` with `--tokens-note` saying why;
+never `0`, never an estimate. A failed write never blocks the gate.

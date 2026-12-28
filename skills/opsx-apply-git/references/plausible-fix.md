@@ -1,16 +1,17 @@
-# PLAUSIBLE findings in a judgement-heavy run — §4 step 2
+# PLAUSIBLE findings in a run with a human — §4 step 2
 
-Read this on a **Case B** run whose review came back with at least one
-PLAUSIBLE finding (from `code-reviewer`, either section, or `deep-reviewer`)
-and no CONFIRMED one left open. Case A is not affected: an isolated batch
-still continues past PLAUSIBLE findings without asking.
+One rule everywhere: a human is in the run → ask about each PLAUSIBLE finding;
+an isolated batch (Case A) → write them into the PR's Review trail and the
+report, and go on.
+
+Read this on a **Case B** or chore run whose review came back with at least
+one PLAUSIBLE finding (from `code-reviewer`, either section, or
+`deep-reviewer`) and no CONFIRMED one left open.
 
 ## Why ask
 
 The human is already in the loop for this run, and a PLAUSIBLE finding is
-exactly the kind the reviewer couldn't prove alone — the human can. Before
-0.12.0 such a finding was only printed, so a fix happened only if the agent
-thought of offering one.
+exactly the kind the reviewer couldn't prove alone — the human can.
 
 ## The question
 

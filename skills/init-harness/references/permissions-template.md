@@ -1,20 +1,21 @@
-# Permissions template (merge into `.claude/settings.json`)
+# Permissions template
 
-`init-harness` merges this into the target repo's `.claude/settings.json`
-under the top-level `"permissions"` key, as a **sibling** of `"hooks"` — not
-inside it. Never overwrite an existing `permissions` block wholesale; merge
-array entries, de-duplicating.
+Two blocks, for two files of the target repo. Both go under the top-level
+`"permissions"` key, as a **sibling** of `"hooks"`. Never overwrite an
+existing `permissions` block; merge array entries, de-duplicating.
+
+## 1. `.claude/settings.json`: shared by the team
 
 Substitute `{{PACKAGE_MANAGER}}` with the detected command (`yarn`/`npm run`/
 `pnpm`), `{{BUILD_DIR}}` with the manifest's `buildDir` (none → drop the line),
 `{{SERVE_SCRIPT}}` with the project's serve-the-build script (`preview` for
-Vite, `start` for Next.js, `start:prod` for Nest), `{{LOCKFILE}}` with the detected lockfile
-(`yarn.lock`/`package-lock.json`/`pnpm-lock.yaml`), `{{DEV_SERVER_URL}}`
-with the manifest's `devServerUrl`, and `{{TEST_RUNNER_CMD}}`
-with the detected `testRunner`'s single-run command (`vitest run` for vitest,
-`jest` for jest). For any other runner, drop that line rather than guessing a
-command. Write the `npx playwright test` line only when `@playwright/test` is
-in `devDependencies`; otherwise drop it. Do not leave literal placeholders in the written file.
+Vite, `start` for Next.js, `start:prod` for Nest), `{{LOCKFILE}}` with the
+detected lockfile (`yarn.lock`/`package-lock.json`/`pnpm-lock.yaml`), and
+`{{TEST_RUNNER_CMD}}` with the detected `testRunner`'s single-run command
+(`vitest run` for vitest, `jest` for jest). For any other runner, drop that
+line rather than guessing a command. Write the `npx playwright test` line only
+when `@playwright/test` is in `devDependencies`. Do not leave literal
+placeholders in the written file.
 
 `typecheck`, `lint`, `dev` and `test:coverage` below stand for the four roles
 in the manifest's `scripts`: write the keys this project really has
@@ -35,36 +36,37 @@ in the manifest's `scripts`: write the keys this project really has
       "Bash(npx {{TEST_RUNNER_CMD}}:*)",
       "Bash(npx playwright test:*)",
       "Bash(npm info *)",
-      "Bash(cd:*)",
-      "Bash(curl -s {{DEV_SERVER_URL}})",
-      "Bash(which:*)",
-      "Bash(mkdir:*)",
-      "Bash(echo:*)",
-      "Bash(sleep:*)",
-      "Bash(kill:*)",
+      "Bash(mkdir -p *)",
+      "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git merge:*)",
-      "Bash(git checkout *)",
       "Bash(git switch:*)",
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
+      "Bash(git checkout -b *)",
+      "Bash(git checkout --no-track -b *)",
       "Bash(git fetch:*)",
       "Bash(git pull --ff-only:*)",
-      "Bash(git ls-remote:*)",
-      "Bash(git add:*)",
       "Bash(git push:*)",
-      "Bash(git branch:*)",
-      "Bash(git rev-parse:*)",
-      "Bash(git log:*)",
       "Bash(gh pr create:*)",
       "Bash(gh pr view:*)",
-      "Bash(gh pr list:*)",
-      "Bash(node \"/*/opsx-apply-git/scripts/progress.mjs\" *)",
-      "Bash(node \"/*/opsx-apply-git/scripts/changes.mjs\" *)",
-      "Bash(node \"/*/opsx-apply-git/scripts/spec-files.mjs\" *)",
-      "Bash(node \"/*/web-qa/scripts/api-request.mjs\" *)",
-      "Edit(./.claude/docs/**)",
-      "Edit(./.claude/harness.json)"
+      "Bash(gh pr list:*)"
+    ],
+    "ask": [
+      "Bash(gh pr merge:*)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push *--delete*)",
+      "Bash(git push -d *)",
+      "Bash(git push * -d *)",
+      "Bash(git push * :*)",
+      "Bash(git branch -d *)",
+      "Bash(git branch -D *)",
+      "Bash(git branch *--delete*)",
+      "Bash(git switch -f*)",
+      "Bash(git switch *--force*)",
+      "Bash(git switch *--discard-changes*)",
+      "Bash(git switch -C *)",
+      "Bash(git fetch *--upload-pack*)"
     ],
     "deny": [
       "Read(**/.env)",
@@ -73,10 +75,18 @@ in the manifest's `scripts`: write the keys this project really has
       "Edit(**/.env.*)",
       "Read(**/*.pem)",
       "Read(**/*.key)",
+      "Read(**/*.p12)",
       "Read(**/id_rsa)",
       "Read(**/id_ed25519)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.npmrc)",
+      "Read(~/.netrc)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.aws/**)",
+      "Edit(~/.gnupg/**)",
       "Bash(cat .env:*)",
       "Bash(rm -rf:*)",
       "Bash(rm -fr:*)",
@@ -96,6 +106,16 @@ in the manifest's `scripts`: write the keys this project really has
       "Bash(bun add:*)",
       "Bash(bun install:*)",
       "Bash(bun i:*)",
+      "Bash(npx -y:*)",
+      "Bash(npx --yes:*)",
+      "Bash(npx -p:*)",
+      "Bash(npx --package*)",
+      "Bash(npm exec:*)",
+      "Bash(npm x:*)",
+      "Bash(pnpm dlx:*)",
+      "Bash(yarn dlx:*)",
+      "Bash(bunx:*)",
+      "Bash(bun x:*)",
       "Bash(screencapture:*)",
       "Read(./node_modules/**)",
       "Read(./{{BUILD_DIR}}/**)",
@@ -106,129 +126,74 @@ in the manifest's `scripts`: write the keys this project really has
 }
 ```
 
-## Notes on generalization from the original project
+## 2. `.claude/settings.local.json`: this machine only
 
-- The source repo (Vite, yarn-only) denied `Read(./yarn.lock)` specifically.
-  Here it's whichever lockfile `init-harness` detected — always deny reading
-  the lockfile, not just the yarn one, since it's large and rarely relevant
-  to a task.
-- Every package manager's dependency-adding command stays in `deny`
-  **regardless of which one this project actually uses** (defense in depth —
-  an agent can't route around the install-command block by invoking a
-  different package manager than the one detected). "Every" has to mean
-  every *spelling*, not one entry per tool: `npm add` is an alias of
-  `npm install`, `pnpm install <pkg>` and `pnpm i <pkg>` add a package just
-  like `pnpm add` does, and `bun` is a fourth package manager an agent can
-  reach for even in a repo that has never used it. A list that blocks
-  `npm install` but not `npm add` isn't defense in depth; it's a speed bump
-  with a marked detour.
-- One asymmetry is deliberate and worth knowing about: `yarn install`
-  (restore from lockfile) stays allowed because yarn can't add a package
-  that way, while `npm install` / `pnpm install` are denied even though
-  they're also the restore spelling for those tools — there, the same
-  command does both jobs, and blocking dependency changes wins over
-  convenience. If a restore is genuinely needed, run it yourself in a
-  terminal.
-- `{{SERVE_SCRIPT}}` is the same story one level less obvious: the script
-  that serves an already-built app is `preview` on Vite and `start` on
-  Next.js. This entry used to say `preview` outright, which on a Next.js
-  project left a dead allow rule for a script that doesn't exist while the
-  one that does prompted every time. Nothing in this harness *runs* either —
-  no gate needs them, and the manifest tracks only `dev`/`typecheck`/`lint`/
-  `testCoverage` plus the optional integration script — so this is
-  convenience, not correctness. Substitute it
-  from the detected framework anyway: a template that claims to detect the
-  stack shouldn't ship one framework's script name to the other.
-  If the project's script is named something else entirely, use its real
-  key — the same "never invent a script name" rule as everywhere else. If
-  the project has no such script (a library, an app that's never served from
-  its own build), drop the line rather than writing a name that resolves to
-  nothing.
-- `{{TEST_RUNNER_CMD}}` exists because agents run a single test file
-  directly (`npx vitest run src/foo.test.ts`) far more often than the whole
-  suite, and the `test:*` script entries above don't match that spelling, so
-  every such run used to prompt. It is written with `npx` whatever the
-  package manager: `npx` runs the locally installed binary the same way under
-  yarn, npm and pnpm, and one spelling keeps the list narrow. Only the
-  runner's own single-run form is allowed, never `npx:*`, which would allow
-  any package on the registry. An unknown runner gets no line, by the same
-  "never invent a script name" rule as `{{SERVE_SCRIPT}}`.
-- `Bash(npx playwright test:*)` (0.11.0) lets the scenario replay run
-  without a prompt on every push. It is `test` only, never
-  `npx playwright:*`: `npx playwright install` downloads browsers onto the
-  user's machine, and that stays the user's call.
-- `Bash(cd:*)` does not make `cd <repo> && <write>` run without a prompt.
-  Claude Code checks a compound command that combines `cd` with a write
-  operation itself, before any allow rule, and always asks ("Compound command
-  contains cd with write operation - manual approval required to prevent path
-  resolution bypass"). No allow entry changes that. The fix is not to write
-  the `cd` at all: the session already starts in the repo root, which the
-  pointer block's Shell line (Step 9) tells the agent. Don't respond to these
-  prompts with broader allows such as `Bash(printf:*)`, `Bash(tee:*)`,
-  `Bash(sh -c:*)` or `Bash(python3:*)`. Each one can write any file, so each
-  one routes around the `deny` list below.
-- `deny` always wins: Claude Code checks deny rules first, then ask, then
-  allow, so an `allow` entry never lifts a matching `deny`. What a broad
-  `allow` does is open a way around: `Bash(node -e:*)` reads `.env` without
-  matching any `Read(...)` rule. That is why `allow` stays narrow. This list
-  is not the same thing as the `.claudeignore` file from Step 7 below — see
-  that step's notes for why both exist.
-- `Bash(git commit:*)`, `Bash(git merge:*)` and `Bash(git push:*)` (0.13.1)
-  are what lets a run commit and push without a prompt. The plugin's git
-  hooks only add questions on top (main branch, force-push, secrets, a very
-  large commit, a skipped git hook); they never approve a command. Claude
-  Code checks each part of a chained command on its own, so
-  `git commit … && <something else>` still prompts for the something else.
-- `Bash(node "/*/opsx-apply-git/scripts/progress.mjs" *)` and the same line
-  for `spec-files.mjs` (0.13.2) are the plugin's own scripts: one writes
-  `PROGRESS.md`, the other keeps the spec out of the code PR and never pushes.
-  The first `*` stands for the install path, which differs per machine and
-  version. The rule matches one line only, and the leading `"/` keeps
-  `node -e` out. Write it as it is, quotes included.
-- The line for `api-request.mjs` (0.17.0) lets `web-qa` check an API without a
-  prompt per request. A wider `curl` rule would do it too, and would also let
-  `curl` send any file to any host. The script sends to localhost only,
-  follows no redirect and reads no file.
-- `Bash(git switch:*)` (0.13.2) sits next to `Bash(git checkout *)` because
-  both spellings create a branch; with only one allowed, the other prompted.
-- **Path rules are written as `Edit(...)`, never `Write(...)`.** Claude Code
-  checks file permissions against `Edit(path)` and `Read(path)` rules only:
-  a `Write(path)` rule is accepted, never consulted, and produces a startup
-  warning in every session ("is not matched by file permission checks — only
-  Edit(path) rules are"). `Edit(path)` covers every file-editing tool,
-  `Write` included, so one entry per path is both correct and sufficient.
-- The scoped `Edit` entries cover the two things this harness
-  actually rewrites in a target repo: `.claude/docs/**` (written by
-  `init-harness`, kept current by Gate 6) and `.claude/harness.json` (the
-  stack manifest, same). They used to grant `.claude/skills/**` instead —
-  a leftover from the original project, where the harness's skills were
-  vendored into the repo. In this plugin they live inside the plugin, so a
-  target repo has no `.claude/skills/` the harness owns; granting unprompted
-  writes there only handed the agent a way to author skill files that steer
-  every later session in that repo. Everything else `init-harness` writes
-  once (`.claude/settings.json`, `.claudeignore`, `CLAUDE.md`, `.husky/**`)
-  is deliberately left to prompt — a scaffolder that runs a handful of times
-  over a repo's life asking before it edits your instruction file is the
-  correct amount of friction.
-- `allow` deliberately excludes `Bash(node -e:*)`, `Bash(node -p:*)`,
-  `Bash(cat:*)`, `Bash(for *)`, and bare `Write`/`Edit`: each is a generic
-  enough primitive to read or overwrite any file in the repo — including
-  `.env`, `.git/hooks/*`, and `.claude/settings.json` itself — which routes
-  straight around the `deny` list above and the scoped `Edit(...)` entries. If an agent needs to read a file, it has the `Read`
-  tool (subject to `deny`); it doesn't need `cat` or `node -e` as well.
-- `curl` is allowed for one exact command, `curl -s {{DEV_SERVER_URL}}`,
-  the one `web-qa` polls the dev server with. No `*` at the end: anything
-  after the address could be a second address or `-d @file`, which sends a
-  file to any host. A dev server that moved to another port prompts once.
-- `Bash(pkill -f:*)` is gone (0.13.1): nothing here uses it, and a loose
-  pattern stops programs the agent never started. `web-qa` stops its own dev
-  server with `kill <pid>`.
-- `Bash(rm -rf:*)` alone doesn't catch `rm -fr`, `rm -r -f`, `find . -delete`,
-  or `git clean`/`git reset --hard` — added as explicit entries. This is
-  still prefix matching, not semantic analysis: `Bash` deny rules match the
-  start of the command string, so e.g. `find . -type f -delete` (flag before
-  `-delete`) or `rm -v -rf` slip past the literal forms above.
-  Treat this whole `Bash` deny list as a speed bump that catches the common
-  spellings, not a sandbox that catches every equivalent invocation — a
-  determined or careless agent can still construct a destructive command
-  these entries don't match.
+These rules let the plugin's own scripts run without a prompt. They name the
+plugin's exact folder, which differs per user and per plugin version, so they
+don't belong in the shared file. Substitute `{{PLUGIN_ROOT}}` with the path
+`init-harness/SKILL.md` Step 6 gives.
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(node \"{{PLUGIN_ROOT}}/skills/opsx-apply-git/scripts/harness.mjs\" *)",
+      "Bash(node \"{{PLUGIN_ROOT}}/skills/opsx-apply-git/scripts/progress.mjs\" *)",
+      "Bash(node \"{{PLUGIN_ROOT}}/skills/opsx-apply-git/scripts/changes.mjs\" *)",
+      "Bash(node \"{{PLUGIN_ROOT}}/skills/opsx-apply-git/scripts/spec-files.mjs\" *)",
+      "Bash(node \"{{PLUGIN_ROOT}}/skills/opsx-apply-git/scripts/affected-scenarios.mjs\" *)",
+      "Bash(node \"{{PLUGIN_ROOT}}/skills/web-qa/scripts/api-request.mjs\" *)"
+    ]
+  }
+}
+```
+
+1. First remove every `allow` rule in either file that names one of these
+   scripts under another folder: an earlier version of the plugin wrote it.
+2. Add `.claude/settings.local.json` to `.gitignore` if no line ignores it.
+3. Every other person on the project gets the same rules by running
+   `init-harness` once: with the repository already up to date, it writes this
+   block and nothing else.
+
+Never write a wildcard in place of the folder. `/*/harness.mjs` would match a
+file of that name anywhere, the project's own folder included.
+
+## What these rules do and don't do
+
+- **Order**: deny first, then ask, then allow. An `allow` entry never lifts a
+  matching `deny` or `ask`.
+- **They compare the text of a command.** `rm -v -rf` or
+  `find . -type f -delete` gets past the lines above, and so does a script
+  that does the same thing. This catches the usual spellings and honest
+  mistakes. The limit the operating system enforces is the sandbox: recommend
+  `/sandbox` in the report to anyone who lets Claude work unattended.
+- **Auto mode** is what new sessions start in since Claude Code 2.1.283: a
+  classifier decides about commands no rule covers. `ask` and `deny` hold there
+  too, so everything that needs a person's answer has to be in one of them.
+- **Not in `allow`, on purpose**: `node -e`, `cat`, `sh -c`, `python3`, `tee`,
+  `npx *`, `curl`, `kill`. Each one can read or write any file, send it
+  somewhere, or stop a program Claude didn't start. The development server is
+  started, polled and stopped by `harness.mjs server`, which touches only the
+  process it started; API requests go through `api-request.mjs`, which sends
+  to localhost only.
+- **Also not there**: `cd`, `echo`, `which`, and the git commands that only
+  read. Claude Code runs those without a rule.
+- **`git checkout`** is allowed only to create a branch: `git checkout <file>`
+  throws uncommitted work away. To move between branches the skills use
+  `git switch`, which refuses to lose changes.
+- **`Edit(./.claude/…)` rules have no effect**: Claude Code treats `.claude/`
+  as protected and doesn't consult `allow` for it. For other paths write
+  `Edit(path)`, never `Write(path)`, which is accepted and never matched.
+- **Every package manager's add command is denied**, whichever one the project
+  uses, in every spelling, together with the commands that download a package
+  and run it (`npx -y`, `dlx`). `npm install` and `pnpm install` also restore
+  from the lockfile; they stay denied because the same command changes
+  dependencies. Plain `npx <tool>` stays usable, and this plugin's hook asks
+  when the tool isn't installed in the project.
+- **`npx playwright test`** is `test` only: `npx playwright install` downloads
+  browsers, and that is the user's call.
+- **A prompt for `cd <repo> && <write>`** comes from Claude Code itself and no
+  rule removes it. The fix is not to write the `cd`; the session already
+  starts in the repo root.
+- **The lockfile and `node_modules`** are denied because they are large and
+  rarely needed, not because they are secret.

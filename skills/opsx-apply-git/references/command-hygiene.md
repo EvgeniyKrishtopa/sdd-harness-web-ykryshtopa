@@ -37,9 +37,8 @@ file with the Edit or Write tool. Never use `python3 - <<'EOF'`, `sed -i`,
   in the file changes nothing, and the script still prints "updated". Edit
   fails loudly when its anchor text isn't there.
 
-Bash is for commands that aren't file edits: the project's checks, git,
-`gh`, and the `jq` append to the harness log this skill
-documents.
+Bash is for commands that aren't file edits: the project's checks, git, `gh`
+and this plugin's own scripts.
 
 ## Text goes in single quotes
 
@@ -52,12 +51,21 @@ run `rm`, and a diff or a spec written by someone else could run anything.
 - `git commit -m 'fix: read `cart.total` once'` — safe;
 - `git commit -m "fix: read `cart.total` once"` — runs `cart.total`.
 
-The same for `jq --arg` and `progress.mjs` values. Double quotes are for
-what the shell has to fill in itself: `"$range"`, `"$(date -u +%Y-%m-%d)"`.
+The same for the values of this plugin's scripts.
 
-`progress.mjs` and `spec-files.mjs` are allow-listed only as one line with a
-full path: a line break, a `$(...)` or a `..` in the path makes Claude Code
-ask. `progress.mjs` fills in today's date and the clock-out time itself.
+`harness.mjs`, `progress.mjs`, `changes.mjs` and `spec-files.mjs` are
+allow-listed only as one line with their full path: a line break, a `$(...)`
+or a `..` in the path makes Claude Code ask. They fill in dates, the branch
+and the log file themselves.
+
+## A variable lives for one call
+
+Each Bash call is a new shell. `start=$(date +%s)` in one call is empty in the
+next, and a command with an empty variable often still succeeds:
+`git diff $start..HEAD` prints nothing. Two steps need the same value → write
+the value itself into the second command, or keep it with
+`harness.mjs mark --name <name>` and read it back with
+`harness.mjs marked --name <name>`.
 
 ## Never pipe `git push`
 
@@ -76,5 +84,5 @@ A body drafted before the push must not claim it.
 
 Prefer several short Bash calls to one `&&` chain that mixes `$(...)`,
 heredocs and git commands. When a long chain fails in the middle, it is
-hard to see which part failed. Long chains also make the hooks' `if`
-filters match loosely, and each extra prompt costs a human interruption.
+hard to see which part failed, and each extra prompt costs a human
+interruption.

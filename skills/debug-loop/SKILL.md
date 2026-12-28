@@ -1,6 +1,6 @@
 ---
 name: debug-loop
-description: Bounded, four-phase fix loop for a reproducible failure — reproduce, isolate (environment-first), diagnose with a recorded expected effect, fix and reverify the same scenario, then classify the fix against the spec — up to maxFixAttempts before escalating to a human. Not a review gate — it blocks nothing on its own, isn't listed in review-gates.md, and has no gate number. Runs inline in the calling session, no subagent, and leaves a per-failure record it writes as it goes. Invoked from a web-qa FAIL, a code-review CONFIRMED finding the user chose to fix, or directly by the user for a failure outside any gate.
+description: Bounded fix loop for a reproducible failure — reproduce, isolate, diagnose, fix, reverify, up to maxFixAttempts, then a human. Use on a web-qa FAIL, on a code-review CONFIRMED finding the user chose to fix, or when the user asks to track down a failure step by step.
 ---
 
 Run a fix attempt as four explicit phases instead of "try something and see."
@@ -178,9 +178,9 @@ A fix in the project's files is pinned by case 1's test and measured by Gate
   attempts exhausted, see commit body`) and name the record's path in that
   commit's own body, alongside the summary the "what, why, how it was
   validated" shape `git-conventions.md` requires of every commit — the
-  per-attempt hypotheses live in the record now, not copied into the body. `opsx-apply-git`'s next run-boundary regeneration (§4 step 7)
-  then carries that reason into `PROGRESS.md` as it already does for any
-  other blocked task — nothing new to write there.
+  per-attempt hypotheses live in the record now, not copied into the body. Then clock out: `opsx-apply-git` §4 step 7's call,
+  with this reason in `--blocked`, writes it into `PROGRESS.md` at this very
+  stop, so the next session starts from it.
 - **`code-review` call site** — this one never gets a blocked-marker. By the
   time `code-review` runs (`opsx-apply-git` §4, after every group in the run
   is already committed), there is no open task line left to mark — every
@@ -188,7 +188,9 @@ A fix in the project's files is pinned by case 1's test and measured by Gate
   CONFIRMED finding on the run's cumulative diff doesn't necessarily trace to
   one task anyway. Report-only: stop the run, leave the branch exactly as it
   is (no push), and hand the human the full attempt history — the same
-  outcome `opsx-apply-git` §4 step 2 already describes for this case.
+  outcome `${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/references/review-run.md`
+  describes. Clock out
+  the same way (§4 step 7), with the finding in `--blocked`.
 - **Standalone, manual invocation** (no `opsx-apply-git` run in progress at
   all): same as the `code-review` call site — there's no `tasks.md` line to
   mark and no run boundary that will regenerate `PROGRESS.md`. Say so
@@ -239,9 +241,8 @@ one delegation rather than two.
 This skill doesn't write its own harness log line — it isn't a gate.
 The step that invoked it (`web-qa`, `code-review`, the replay before push)
 logs as it already does, folding the attempt count and escalation flag into
-that log line's `fixIterations`/`escalatedToHuman` fields (#U13) — see
-those gates' own `## Log this gate's run` sections for exactly what each
-field means at their call site.
+its own `harness.mjs log` call: `--fix-iterations <n>`, and `--escalated` when
+the loop ended with a human.
 
 "No log line" is not "no trace": the record under `## Leave a record` above
 is where this loop's content goes. The two are deliberately split — counts in

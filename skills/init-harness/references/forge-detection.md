@@ -2,7 +2,7 @@
 
 Read this from Step 1. `init-harness` needs to know, once, which code forge
 a repository's `origin` points to — `opsx-apply-git`'s delivery step and
-`archive-run.md`'s PR-state check both read the result from
+`finish-change.md`'s PR-state check both read the result from
 `.claude/harness.json` instead of assuming GitHub the way they used to.
 
 ## Detecting it

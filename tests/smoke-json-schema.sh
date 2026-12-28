@@ -368,34 +368,13 @@ echo
 
 echo "-- Instruction length --"
 
-# A hard 250-line cap would go red immediately on two instructions that
-# already passed it before this rule existed, and the workflow requires a
-# green test before merging any session -- so a flat cap would drag "split
-# up two large instructions" into this change uninvited. Grandfathering
-# today's size as a per-file ceiling avoids that: no file may grow, but
-# nothing has to be split right now either. See
-# harness-audit/v0.4.0-implemented/05-design-rationale.txt, decision 8.
-# Ratchet: whenever one of these files is split, its cap tightens to the new
-# size in the same commit. 0.4.1 moved the conditional and reference-shaped
-# parts of both into references/ (init-harness 838 -> 408 -> 347, opsx-apply-git
-# 475 -> 441), so the old ceilings would have left room to grow straight back
-# into the size the split just removed.
-#
-# opsx-apply-git lands at 441 rather than the 433 the first pass reached: §5's
-# numbered steps had to come back inline as a one-line-each outline, because
-# four other files cite them ("§5.3", "§5 step 5") and one of those citations
-# ships inside the block written into the user's own CLAUDE.md. A numbered step
-# other skills cite is a public anchor, not detail — the §-citation check below
-# is what now keeps that true.
+# A SKILL.md loads whole every time its skill fires. The two files over the
+# common limit have a cap of their own at today's size: they may shrink, not
+# grow. Whenever one is split, its cap tightens in the same commit.
 SKILL_LINE_CAP=250
 grandfathered_skill_cap() {
   case "$1" in
-    init-harness) echo 347 ;;
-    opsx-apply-git) echo 458 ;;
-    # code-review was already sitting at the flat 250-line cap before 0.6.0's
-    # context7 trigger (item 9) added its own 0-token prefilter section,
-    # the same shape as the risk and traceability prefilters already there.
-    code-review) echo 265 ;;
+    init-harness) echo 340 ;;
     *) echo "" ;;
   esac
 }
@@ -418,6 +397,29 @@ for f in skills/*/SKILL.md; do
     fi
   fi
 done
+
+# After a long session is summarized, only the first 5000 tokens of a skill
+# come back. opsx-apply-git is the one that runs that long, so all of it has
+# to fit: about 12500 bytes of this text (0.18.0; it was 25 KB).
+apply_bytes="$(wc -c < skills/opsx-apply-git/SKILL.md | tr -d ' ')"
+if [ "$apply_bytes" -le 12500 ]; then
+  ok "skills/opsx-apply-git/SKILL.md is $apply_bytes bytes, so it survives a summary whole (limit: 12500)"
+else
+  bad "skills/opsx-apply-git/SKILL.md is $apply_bytes bytes, over 12500: its end is lost when a session is summarized"
+fi
+
+# Every description is in the context of every session, used or not.
+long_desc=""
+for f in skills/*/SKILL.md; do
+  n="$(extract_frontmatter "$f" | sed -n 's/^description: *//p' | wc -m | tr -d ' ')"
+  [ "$n" -le 320 ] || long_desc="$long_desc [$f: $n]"
+done
+if [ -z "$long_desc" ]; then ok "every skill description is at most 320 characters"; else bad "skill description(s) over 320 characters:$long_desc"; fi
+if grep -lq '<example>' agents/*.md; then
+  bad "an agent description has an <example>: agents are called by skills, the example only takes context"
+else
+  ok "no agent description carries an <example>"
+fi
 echo
 
 # --- Check: agent file length -------------------------------------------------
@@ -526,8 +528,8 @@ else
   # still resolve the old key, and one with neither must get the default.
   # The expressions are taken from the docs themselves, so a typo there
   # fails here.
-  dir_expr="$(grep -o "\.tests\.e2e\.dir // \.webQaScenariosDir // \"tests/web-qa-scenarios\"" skills/web-qa/SKILL.md | head -1)"
-  int_expr="$(grep -o '\.tests\.integration\.script // \.scripts\.testIntegration // empty' skills/init-harness/references/toolchain-proof.md | head -1)"
+  dir_expr="$(grep -o '\.tests\.e2e\.dir // \.webQaScenariosDir // "tests/web-qa-scenarios"' skills/init-harness/references/manifest-schema.md | head -1)"
+  int_expr="$(grep -o '\.tests\.integration\.script // \.scripts\.testIntegration // empty' skills/init-harness/references/manifest-schema.md | head -1)"
   old_shape='{"scripts":{"testIntegration":"it:old"},"webQaScenariosDir":"e2e-old"}'
   both_shape='{"scripts":{"testIntegration":"it:old"},"webQaScenariosDir":"e2e-old","tests":{"integration":{"script":"it:new"},"e2e":{"dir":"e2e-new"}}}'
   if [ -n "$dir_expr" ] && [ -n "$int_expr" ] \
@@ -539,47 +541,30 @@ else
      && [ -z "$(printf '%s' '{}' | jq -r "$int_expr")" ]; then
     ok "the tests-first, old-key-second reads resolve on new, old and empty manifests"
   else
-    bad "a tests-first fallback read in web-qa/SKILL.md or toolchain-proof.md is missing or resolves wrongly"
+    bad "a tests-first fallback read in manifest-schema.md is missing or resolves wrongly"
   fi
 fi
 
-# Every harness-log.jsonl line literal -- one per gate skill, plus
-# opsx-apply-git's two skip forms -- must emit the exact same field set.
-# This is the check that would have caught "updated five places out of
-# seven" (#U13's own risk, named in the plan) instead of a human noticing a
-# missing field months later while reading harness-stats output.
-log_line_fields() {
-  # field names only, in order, comma-joined, from one object literal line.
-  # context7Lookups (0.12.0) is the one per-gate extra a SKILL.md line may
-  # carry: only the two reviewers that call context7 themselves log it, and
-  # the shared fields before it are still compared in full.
-  printf '%s\n' "$1" | grep -oE '[A-Za-z0-9]+:' | tr -d ':' | grep -vx 'context7Lookups' | tr '\n' ','
-}
-
-log_lines="$(grep -rn 'ts:\$ts' skills/*/SKILL.md 2>/dev/null)"
-if [ -z "$log_lines" ]; then
-  bad "no harness-log.jsonl line literals found under skills/*/SKILL.md"
+# The log has one writer, harness.mjs (0.18.0): the line's fields are its
+# business, checked in tests/harness-log.sh. Here: nothing writes the log by
+# hand any more, every check logs itself through the script, and no
+# instruction names a check the script doesn't know.
+hand_written="$(grep -rnE 'jq -nc|>> *"?\.claude/harness-log' skills agents hooks 2>/dev/null)"
+if [ -n "$hand_written" ]; then
+  bad "a log line is still written by hand: $(printf '%s' "$hand_written" | cut -d: -f1,2 | tr '\n' ' ')"
 else
-  first_fields=""; first_loc=""; mismatches=""; total=0
-  while IFS= read -r logline; do
-    [ -z "$logline" ] && continue
-    loc="$(printf '%s' "$logline" | cut -d: -f1,2)"
-    content="$(printf '%s' "$logline" | cut -d: -f3-)"
-    fields="$(log_line_fields "$content")"
-    total=$((total + 1))
-    if [ -z "$first_fields" ]; then
-      first_fields="$fields"; first_loc="$loc"
-    elif [ "$fields" != "$first_fields" ]; then
-      mismatches="$mismatches $loc"
-    fi
-  done <<LOGEOF
-$log_lines
-LOGEOF
-  if [ -n "$mismatches" ]; then
-    bad "harness-log.jsonl line field set differs from $first_loc ($first_fields) at:$mismatches"
-  else
-    ok "all $total harness-log.jsonl line literals (every gate + opsx-apply-git's two skip forms) share the same field set"
-  fi
+  ok "nothing writes the harness log except harness.mjs"
+fi
+known_gates="$(sed -n "s/^const CHANGE_LEVEL = \[\(.*\)\];/\1/p; s/^const GATES = \[...CHANGE_LEVEL, \(.*\)\];/\1/p" skills/opsx-apply-git/scripts/lib/log.mjs | tr -d "' " | tr ',' '\n' | sort -u)"
+named_gates="$(grep -rhoE -- '--gate [a-z][a-z0-9,-]+' skills --include='*.md' | cut -d' ' -f2 | tr ',' '\n' | sort -u)"
+unknown="$(printf '%s\n' "$named_gates" | grep -vxF "$known_gates")"
+silent="$(printf '%s\n' "$known_gates" | grep -vxF "$named_gates")"
+if [ -z "$known_gates" ] || [ -n "$unknown" ]; then
+  bad "an instruction logs a check harness.mjs doesn't know: $(printf '%s' "$unknown" | tr '\n' ' ')"
+elif [ -n "$silent" ]; then
+  bad "no instruction logs this check: $(printf '%s' "$silent" | tr '\n' ' ')"
+else
+  ok "all $(printf '%s\n' "$known_gates" | grep -c .) checks are logged through harness.mjs, under names it knows"
 fi
 
 # Claude Code substitutes ${CLAUDE_PLUGIN_ROOT} only in SKILL.md, agents and
@@ -623,8 +608,10 @@ else
   ok "no skill, agent or hook calls the OpenSpec command"
 fi
 # Without an allow rule every call to these scripts would stop for a prompt.
-for script in opsx-apply-git/scripts/changes.mjs web-qa/scripts/api-request.mjs; do
-  if grep -qF "\"Bash(node \\\"/*/$script\\\" *)\"" skills/init-harness/references/permissions-template.md; then
+# The rule names the plugin's exact folder (0.18.0): with a wildcard there, a
+# file of the same name inside the project would run without a prompt too.
+for script in opsx-apply-git/scripts/{harness,progress,changes,spec-files,affected-scenarios}.mjs web-qa/scripts/api-request.mjs; do
+  if grep -qF "\"Bash(node \\\"{{PLUGIN_ROOT}}/skills/$script\\\" *)\"" skills/init-harness/references/permissions-template.md; then
     ok "permissions-template.md allows ${script##*/}"
   else
     bad "permissions-template.md has no allow rule for ${script##*/}"
@@ -642,8 +629,8 @@ done
 
 # The security audit (0.15.0) is pinned to Opus at xhigh effort, and it is
 # never a step of the change process: nothing else in the plugin may call it.
-# The manifest schema is the one file allowed to name it -- it lists the rule
-# codes and says why there is no models.* key.
+# Two files may name it: the manifest schema, which lists the rule codes and
+# says why there is no models.* key, and the hook that keeps it to reading.
 audit_fm="$(extract_frontmatter agents/security-auditor.md)"
 if printf '%s\n' "$audit_fm" | grep -qx 'model: opus' && printf '%s\n' "$audit_fm" | grep -qx 'effort: xhigh'; then
   ok "agents/security-auditor.md runs on opus at xhigh effort"
@@ -651,11 +638,21 @@ else
   bad "agents/security-auditor.md must have \"model: opus\" and \"effort: xhigh\" in its frontmatter"
 fi
 audit_callers="$(grep -rlE 'security-audit(or)?' skills agents hooks 2>/dev/null \
-  | grep -vE '^skills/security-audit/|^agents/security-auditor\.md$|^skills/init-harness/references/manifest-schema\.md$')"
+  | grep -vE '^skills/security-audit/|^agents/security-auditor\.md$|^skills/init-harness/references/manifest-schema\.md$|^hooks/agent-guard\.mjs$')"
 if [ -n "$audit_callers" ]; then
   bad "the security audit is on demand only, but it is named in: $(printf '%s' "$audit_callers" | tr '\n' ' ')"
 else
   ok "no other skill, agent or hook calls the security audit"
+fi
+
+# web-qa tells the human how to install the browser for the pinned server, so
+# the two versions have to be the same one.
+mcp_pin="$(grep -oE '@playwright/mcp@[0-9.]+' mcp-config.json | sort -u)"
+other_pins="$(grep -rhoE '@playwright/mcp@[0-9.]+' skills agents README.md | sort -u | grep -vxF "$mcp_pin")"
+if [ -n "$mcp_pin" ] && [ -z "$other_pins" ] && grep -qF "$mcp_pin install-browser" skills/web-qa/SKILL.md; then
+  ok "the browser server's version ($mcp_pin) is the same everywhere it is named"
+else
+  bad "mcp-config.json pins $mcp_pin, but the instructions name: $other_pins"
 fi
 
 # No model version is written into the plugin's instructions: models.* holds
@@ -671,75 +668,6 @@ else
   ok "no model version is named in skills/, agents/ or hooks/"
 fi
 
-# 0.12.0: the log is one file per branch. Every append must go to that file,
-# spelled the same way everywhere, and nothing may write the pre-0.12.0
-# single file any more -- one missed writer would quietly keep feeding the
-# old file, and GitHub would show its PRs as conflicting again.
-LOG_TARGET='>> ".claude/harness-log/$(git branch --show-current | sed "s#/#--#g").jsonl"'
-old_writers="$(grep -rnE '(>>|git add) *"?\.claude/harness-log\.jsonl' skills agents hooks 2>/dev/null)"
-if [ -n "$old_writers" ]; then
-  bad "something still writes the pre-0.12.0 .claude/harness-log.jsonl: $(printf '%s' "$old_writers" | cut -d: -f1,2 | tr '\n' ' ')"
-else
-  ok "nothing writes the pre-0.12.0 .claude/harness-log.jsonl"
-fi
-# The second form: the four checks that run on the change's parent branch,
-# where nothing commits the log, append to a new file per run, so two group
-# PRs never carry the same file. Only those four skills (and log-findings.md,
-# which documents it with a <check> placeholder) may use it.
-CHANGE_TARGET_RE='>> "\.claude/harness-log/\$\(git branch --show-current \| sed "s#/#--#g"\)--(architecture-review|spec-review|spec-clarify|scaffold-review|<check>)--\$\(date -u \+%Y%m%dT%H%M%SZ\)\.jsonl"'
-CHANGE_FILES_RE='^skills/(architecture-review|spec-review|spec-clarify|opsx-scaffold)/SKILL\.md:|^skills/opsx-apply-git/references/log-findings\.md:'
-change_writers="$(grep -rnE "$CHANGE_TARGET_RE" skills agents hooks 2>/dev/null)"
-misplaced="$(printf '%s\n' "$change_writers" | grep . | grep -vE "$CHANGE_FILES_RE")"
-odd_targets="$(grep -rnE '>> *"?\.claude/harness-log/' skills agents hooks 2>/dev/null | grep -vF "$LOG_TARGET" | grep -vE "$CHANGE_TARGET_RE")"
-writers="$(grep -rnF "$LOG_TARGET" skills agents hooks 2>/dev/null | wc -l | tr -d ' ')"
-if [ -n "$misplaced" ]; then
-  bad "the per-run log file is only for the four change-level checks, found at: $(printf '%s' "$misplaced" | cut -d: -f1,2 | tr '\n' ' ')"
-elif [ "$(printf '%s\n' "$change_writers" | grep -cE '^skills/(architecture|spec)-review/SKILL\.md:')" -ne 2 ]; then
-  bad "architecture-review and spec-review must each append their verdict line to a per-run log file"
-elif [ -n "$odd_targets" ]; then
-  bad "a log append spells the per-branch path differently: $(printf '%s' "$odd_targets" | cut -d: -f1,2 | tr '\n' ' ')"
-elif [ "$writers" -lt 12 ]; then
-  bad "only $writers per-branch log appends found, expected at least 12 -- did a writer lose its target?"
-else
-  ok "all log appends use one of the two paths ($writers per-branch, $(printf '%s\n' "$change_writers" | grep -c .) per-run)"
-fi
-
-# The kind:"finding" line (skills/opsx-apply-git/references/log-findings.md)
-# is deliberately a different, shorter shape than the nine verdict lines
-# above -- see that file's own note -- so it is checked against its own
-# expected field set instead of being folded into the loop above. ruleNumber
-# (0.5.0) is the one field added to this line since it was introduced;
-# checking its presence here is what "update the field-set comparison" means
-# for this session's only sanctioned journal-line change.
-FINDING_LINE_REF="skills/opsx-apply-git/references/log-findings.md"
-FINDING_LINE_EXPECTED="ts,change,kind,gate,finding,outcome,ruleNumber,"
-if [ -f "$FINDING_LINE_REF" ]; then
-  finding_line="$(grep 'ts:\$ts' "$FINDING_LINE_REF" 2>/dev/null | head -1)"
-  if [ -z "$finding_line" ]; then
-    bad "$FINDING_LINE_REF has no kind:\"finding\" line literal -- did it move?"
-  else
-    finding_fields="$(log_line_fields "$finding_line")"
-    if [ "$finding_fields" = "$FINDING_LINE_EXPECTED" ]; then
-      ok "$FINDING_LINE_REF's finding line has the expected field set (incl. ruleNumber)"
-    else
-      bad "$FINDING_LINE_REF's finding line field set is \"$finding_fields\", expected \"$FINDING_LINE_EXPECTED\""
-    fi
-  fi
-else
-  bad "$FINDING_LINE_REF does not exist"
-fi
-
-# web-qa's kind:"web-qa-flows" line (0.11.0) is the second kind-bearing
-# shape. It lives in a reference so the verdict-line loop above never sees
-# it, and harness-stats counts only kind-less lines as runs.
-FLOWS_LINE_REF="skills/web-qa/references/log-fields.md"
-FLOWS_LINE_EXPECTED="ts,change,kind,gate,recordedFlows,declinedFlows,failureKind,"
-flows_line="$(grep 'ts:\$ts' "$FLOWS_LINE_REF" 2>/dev/null | grep 'web-qa-flows' | head -1)"
-if [ -n "$flows_line" ] && [ "$(log_line_fields "$flows_line")" = "$FLOWS_LINE_EXPECTED" ]; then
-  ok "$FLOWS_LINE_REF's web-qa-flows line has the expected field set"
-else
-  bad "$FLOWS_LINE_REF's web-qa-flows line is missing or its field set is not \"$FLOWS_LINE_EXPECTED\""
-fi
 stale_run_filters="$(grep -rlE 'kind != "finding"|kind !== .finding.|get\("kind"\) != "finding"' skills hooks 2>/dev/null)"
 if [ -n "$stale_run_filters" ]; then
   bad "still counting every non-finding log line as a run, so web-qa-flows lines inflate it:" $stale_run_filters
@@ -756,14 +684,14 @@ fi
 FLOOR_REF="skills/init-harness/references/claude-code-version.md"
 if [ -f "$FLOOR_REF" ]; then
   ref_floor="$(grep -oE 'Claude Code >= [0-9]+\.[0-9]+\.[0-9]+' "$FLOOR_REF" | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
-  hook_floor="$(grep -oE "floor='[0-9]+\.[0-9]+\.[0-9]+'" hooks/hooks.json | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
+  hook_floor="$(grep -oE "floor='[0-9]+\.[0-9]+\.[0-9]+'" hooks/session-start.sh | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
   readme_floor="$(grep -oE '\*\*Claude Code >= [0-9]+\.[0-9]+\.[0-9]+\*\*' README.md | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
   if [ -z "$ref_floor" ] || [ -z "$hook_floor" ] || [ -z "$readme_floor" ]; then
     bad "version floor not found in all three places (ref:\"$ref_floor\" hook:\"$hook_floor\" readme:\"$readme_floor\")"
   elif [ "$ref_floor" = "$hook_floor" ] && [ "$ref_floor" = "$readme_floor" ]; then
-    ok "the Claude Code floor ($ref_floor) matches in $FLOOR_REF, hooks.json and README.md"
+    ok "the Claude Code floor ($ref_floor) matches in $FLOOR_REF, session-start.sh and README.md"
   else
-    bad "Claude Code floor disagrees: $FLOOR_REF says $ref_floor, hooks.json says $hook_floor, README.md says $readme_floor"
+    bad "Claude Code floor disagrees: $FLOOR_REF says $ref_floor, session-start.sh says $hook_floor, README.md says $readme_floor"
   fi
 else
   bad "$FLOOR_REF does not exist"
@@ -832,7 +760,7 @@ reachable_total=0
 for skill_dir in skills/*/; do
   skill_md="${skill_dir}SKILL.md"
   [ -f "$skill_md" ] || continue
-  for aux in "$skill_dir"references/* "$skill_dir"scripts/*; do
+  for aux in "$skill_dir"references/* "$skill_dir"scripts/* "$skill_dir"scripts/lib/*; do
     [ -f "$aux" ] || continue
     reachable_total=$((reachable_total + 1))
     base="$(basename "$aux")"
@@ -841,7 +769,7 @@ for skill_dir in skills/*/; do
     fi
     # not named directly -- look for an indirect mention from a sibling
     found=""
-    for sib in "$skill_dir"references/* "$skill_dir"scripts/*; do
+    for sib in "$skill_dir"references/* "$skill_dir"scripts/* "$skill_dir"scripts/lib/*; do
       [ -f "$sib" ] || continue
       [ "$sib" = "$aux" ] && continue
       grep -qF "$base" "$sib" 2>/dev/null && { found=1; break; }
@@ -857,22 +785,47 @@ else
   ok "all $reachable_total references/ and scripts/ files are reachable from their SKILL.md"
 fi
 
-# Every path a SKILL.md tells the model to read has to exist. A pointer to a
-# renamed or deleted reference fails silently at run time: the model reads
-# nothing and continues without the step.
-dangling=""
-link_total=0
-for skill_md in skills/*/SKILL.md; do
-  skill_dir="$(dirname "$skill_md")"
-  for p in $(grep -o '`\(references\|scripts\)/[A-Za-z0-9._/-]*`' "$skill_md" 2>/dev/null | tr -d '`' | sort -u); do
-    link_total=$((link_total + 1))
-    [ -e "$skill_dir/$p" ] || dangling="$dangling [$skill_md -> $p]"
-  done
-done
-if [ -n "$dangling" ]; then
-  bad "SKILL.md points at path(s) that do not exist:$dangling"
+# Every path an instruction names has to exist, seen the way a session in the
+# user's own project sees it. A pointer to a missing file fails silently: the
+# model reads nothing and goes on without the step. SKILL.md and agents name
+# files as ${CLAUDE_PLUGIN_ROOT}/..., or relative to the skill's folder; a
+# reference names them relative to itself or to its skill's folder. A path from
+# the plugin's own root (`skills/x/...`) leads nowhere in a project.
+path_report="$(python3 - <<'PYEOF'
+import glob, os, re
+bad, total = [], 0
+files = glob.glob('skills/*/SKILL.md') + glob.glob('agents/*.md') + glob.glob('skills/*/references/*.md')
+NAME = r'[\w./-]+\.(?:md|mjs|sh|json)'
+for f in sorted(files):
+    text = open(f, encoding='utf-8').read()
+    here = os.path.dirname(f)
+    skill = '/'.join(f.split('/')[:2]) if f.startswith('skills/') else here
+    for p in set(re.findall(r'\$\{CLAUDE_PLUGIN_ROOT\}/(' + NAME + ')', text)):
+        total += 1
+        if not os.path.exists(p): bad.append(f'{f} -> {p}')
+    for p in set(re.findall(r'`((?:\.\./)+' + NAME + ')`', text)):
+        total += 1
+        if not os.path.exists(os.path.join(here, p)): bad.append(f'{f} -> {p}')
+    for p in set(re.findall(r'`((?:references|scripts)/' + NAME + ')`', text)):
+        total += 1
+        # `scripts/deps-audit.mjs` and the like are files setup puts in the project.
+        if not os.path.exists(os.path.join(skill, p)) and not (p.startswith('scripts/') and skill == 'skills/init-harness') and p not in ('scripts/deps-audit.mjs', 'scripts/qa-preflight.mjs'):
+            bad.append(f'{f} -> {p}')
+    for p in set(re.findall(r'(?<![\w/}.>*-])((?:skills|agents|hooks)/' + NAME + ')', text)):
+        total += 1
+        bad.append(f'{f} -> {p} (from the plugin root: a project has no such folder)')
+print(total)
+print('; '.join(bad))
+PYEOF
+)"
+link_total="$(printf '%s\n' "$path_report" | sed -n 1p)"
+dangling="$(printf '%s\n' "$path_report" | sed -n 2p)"
+if [ -z "$link_total" ] || [ "$link_total" -lt 100 ]; then
+  bad "only \"$link_total\" paths found in the instructions -- did the check stop seeing them?"
+elif [ -n "$dangling" ]; then
+  bad "path(s) that lead nowhere: $dangling"
 else
-  ok "all $link_total references/ and scripts/ paths named in a SKILL.md resolve"
+  ok "all $link_total paths named in skills, agents and references resolve"
 fi
 
 # Section citations (§4 step 2, §5.3, ...) are a second kind of pointer, and

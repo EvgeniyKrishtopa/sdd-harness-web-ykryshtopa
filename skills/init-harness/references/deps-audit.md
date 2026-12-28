@@ -30,7 +30,9 @@ Write the answer to `depsAudit` (`"script"` or `"plain"`) in Step 8.
 1. Copy `deps-audit.mjs` — it sits next to this file; build its full path
    from the folder you read this file from — to `scripts/deps-audit.mjs`
    as it is. The file exists already → leave it
-   alone; the project owns it.
+   alone; the project owns it. The coverage report lists it afterwards (some
+   test runners count files no test loads) → show the line that adds it to
+   the coverage exclusions of the test config, and write it on the user's yes.
 2. `scripts/audit-allowlist.json` missing → write `[]`. Never overwrite it:
    its entries are the project's decisions.
 3. `<audit command>` in the hook becomes the script with the JSON form of

@@ -1,14 +1,11 @@
 #!/bin/sh
-# Shared body of the Bash PreToolUse guards in hooks.json:
+# The guards hooks/bash-guard.sh runs before a Bash command:
 #
-#   sh git-guard.sh commit|merge|push|gh-api   (hook JSON on stdin)
+#   sh git-guard.sh commit|merge|push|gh|packages   (hook JSON on stdin)
 #
-# Claude Code's `if` filter is best-effort. A guard also runs when only one
-# part of a compound command matches (`npm test && git push`), and on commands
-# it can't take apart at all ($(...), heredocs, loops, several lines). Either
-# way the guard sees the whole command string. So each guard first finds the
-# parts of the command that really invoke its subcommand, and decides from
-# those parts' arguments only.
+# A guard sees the whole command string, `npm test && git push` included. So
+# it first finds the parts of the command that really invoke its subcommand,
+# and decides from those parts' arguments only.
 #
 # A guard only ever answers "ask", or says nothing. It never answers "allow":
 # that skips the permission prompt for the whole command, so one harmless
@@ -25,20 +22,22 @@
 #   - quote characters are dropped, and whatever was inside quotes stays in
 #     one word, so `echo "git push origin main"` is one echo with one argument;
 #   - the rest is split on && || ; | & ( ) ` and newlines;
-#   - a part matches when it reads `git [global options] <sub>` (after leading
-#     VAR=value assignments and shell keywords such as `then`/`do`), where the
-#     global options covered are -C, -c, --git-dir, --work-tree, --namespace,
-#     --config-env and any single-word option.
+#   - a part matches when it reads `git [global options] <sub>`, by name or by
+#     full path, after leading VAR=value assignments, shell keywords such as
+#     `then`/`do`, and the programs that run another one (timeout, nohup, nice,
+#     env, command, ...). Claude Code skips those words too when it matches
+#     permission rules, so an allowed `git push` stays allowed behind them.
 #
 # Deliberately not handled — these run git without the guard seeing it:
-#   eval, sh -c '...', bash -c '...', xargs git ..., git aliases, a git binary
-#   called by full path, $(...) written inside double quotes, functions,
-#   a here-string (<<<) or a heredoc marker inside quotes, two heredocs
-#   started on one line. And the guards check the repository the hook runs
-#   in: `cd other && git commit` or `git -C other push` are parsed, but the
-#   branch and the diff are read from the current repository.
+#   eval, sh -c '...', bash -c '...', xargs git ..., git aliases, $(...)
+#   written inside double quotes, functions, a here-string (<<<) or a heredoc
+#   marker inside quotes, two heredocs started on one line. And the guards
+#   check the repository the hook runs in: `cd other && git commit` or
+#   `git -C other push` are parsed, but the branch and the diff are read from
+#   the current repository.
 # The guards are a confirmation layer for honest agent commands, not a
-# security boundary; permissions.deny is that.
+# security boundary. Neither are permission rules: they match the text of a
+# command too. Only the sandbox (/sandbox) is enforced by the system.
 
 mode=$1
 input=$(cat)
@@ -67,21 +66,47 @@ cmd=$(printf '%s' "$input" | json_get tool_input.command)
 # real text back translate it.
 find_parts() {
   printf '%s\n' "$cmd" | awk -v want=" $* " '
-    function emit(seg,   t, n, k, off) {
+    # Words before the real command: assignments, shell keywords, and programs
+    # that run another one, with their own options. Returns where it starts.
+    function start(t, n, k,   w, moved) {
+      do {
+        moved = 0
+        while (k <= n && (t[k] ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || t[k] ~ /^(!|\{|if|then|elif|else|do|while|until|export)$/)) {
+          if (t[k] == "HUSKY=0") off = 1
+          k++; moved = 1
+        }
+        w = t[k]; sub(/^.*\//, "", w)
+        if (k <= n && w ~ /^(timeout|nohup|nice|command|builtin|exec|noglob|time|setsid|stdbuf|env|sudo)$/) {
+          k++; moved = 1
+          while (k <= n && t[k] ~ /^-/) {
+            if ((w == "timeout" && t[k] ~ /^(-k|-s|--kill-after|--signal)$/) || (w == "nice" && t[k] ~ /^(-n|--adjustment)$/) \
+                || (w == "stdbuf" && t[k] ~ /^-[ioe]$/) || (w == "env" && t[k] ~ /^(-u|-C|--unset|--chdir)$/) \
+                || (w == "sudo" && t[k] ~ /^-[ugpCh]$/) || (w == "exec" && t[k] == "-a")) k++
+            k++
+          }
+          if (w == "timeout") k++          # the time limit itself
+        }
+      } while (moved && k <= n)
+      return k
+    }
+    function emit(seg,   t, n, k, w) {
       n = split(seg, t, /[ \t]+/)
+      while (n && t[n] == "") n--          # the space before a separator
       k = 1
       while (k <= n && t[k] == "") k++
       # HUSKY=0 before git, or git -c core.hooksPath=..., skips the git hooks
       # just as --no-verify does, so the part carries that flag for the guards.
-      while (k <= n && (t[k] ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || t[k] ~ /^(!|\{|if|then|elif|else|do|while|until|time)$/)) {
-        if (t[k] == "HUSKY=0") off = 1
-        k++
-      }
-      if (want == " gh-api ") {
-        if (t[k] != "gh" || t[k + 1] != "api") return
-        out = "gh-api"; k += 2
+      # A part with no command of its own (`export HUSKY=0`) and `git config
+      # core.hooksPath` do it for every later part.
+      off = 0
+      k = start(t, n, k)
+      if (k > n) { if (off) hooks_off = 1; return }
+      w = t[k]; sub(/^.*\//, "", w)
+      if (want == " gh " || want == " packages ") {
+        if (want == " gh " ? w != "gh" : w !~ /^(npx|bunx|npm|pnpm|yarn|bun)$/) return
+        out = w; k++
       } else {
-        if (t[k] != "git") return
+        if (w != "git") return
         k++
         while (k <= n && t[k] ~ /^-/) {
           if (t[k] ~ /^(-C|-c|--git-dir|--work-tree|--namespace|--config-env)$/) {
@@ -90,11 +115,12 @@ find_parts() {
           }
           k++
         }
+        if (t[k] == "config" && tolower(seg) ~ /core\.hookspath/) hooks_off = 1
         if (k > n || index(want, " " t[k] " ") == 0) return
         out = t[k]; k++
       }
       for (; k <= n; k++) if (t[k] != "") out = out " " t[k]
-      if (off) out = out " --no-verify"
+      if (off || hooks_off) out = out " --no-verify"
       print out
     }
     {
@@ -160,10 +186,16 @@ words() { printf '%s\n' "$1" | awk '{ for (i = 2; i <= NF; i++) print $i }'; }
 
 set -f   # arguments are split into words below, never glob-expanded
 
-if [ "$mode" = gh-api ]; then
-  # A write to git/refs or git/commits creates history without any local
-  # hook seeing it. Fields (-f/-F) mean POST unless a method says otherwise.
-  find_parts gh-api | while IFS= read -r part; do
+if [ "$mode" = gh ]; then
+  # Merging a PR is the human's step. A write to git/refs, git/commits or
+  # contents creates history without any local hook seeing it. Fields (-f/-F)
+  # mean POST unless a method says otherwise.
+  find_parts gh | while IFS= read -r part; do
+    case "$part" in
+      'gh pr merge'*) ask "Merging a PR is the human's step; confirm." ;;
+      'gh api '*) ;;
+      *) continue ;;
+    esac
     method=''; fields=''; target=''; prev=''
     for w in $part; do
       case "$prev" in -X|--method) method=$w ;; esac
@@ -171,14 +203,43 @@ if [ "$mode" = gh-api ]; then
         -X?*) method=${w#-X} ;;
         --method=*) method=${w#--method=} ;;
         -f|-F|--field|--raw-field|--input|--field=*|--raw-field=*|--input=*) fields=1 ;;
-        *git/refs*|*git/commits*) target=1 ;;
+      esac
+      case "$w" in
+        *mergePullRequest*|*enablePullRequestAutoMerge*|*mergeBranch*|*pulls/*/merge|*/merges) target=merge ;;
+        *git/refs*|*git/commits*|*/contents/*|*createCommitOnBranch*|*updateRef*|*createRef*|*deleteRef*) target=commit ;;
       esac
       prev=$w
     done
     method=$(printf '%s' "${method:-${fields:+POST}}" | tr '[:lower:]' '[:upper:]')
     case "$method" in POST|PATCH|PUT|DELETE)
+      [ "$target" = merge ] && ask "This merges through the GitHub API, which is the human's step; confirm."
       [ -n "$target" ] && ask "Creating commits/refs through the GitHub API bypasses local git hooks; confirm." ;;
     esac
+  done
+  exit 0
+fi
+
+if [ "$mode" = packages ]; then
+  # Installing a package is denied, but `npx some-tool` downloads and runs one
+  # just the same. A tool the project already has is fine.
+  find_parts packages | while IFS= read -r part; do
+    set -- $part
+    case "$1 ${2:-}" in
+      'npx '*|'bunx '*) shift ;;
+      'npm exec'|'npm x'|'bun x') shift 2 ;;
+      'pnpm dlx'|'yarn dlx') ask "$1 dlx downloads a package and runs it; confirm." ;;
+      *) continue ;;
+    esac
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --no|--no-install|--offline) continue 2 ;;
+        -y|--yes|-p|--package|--package=*) ask "This command downloads a package and runs it; confirm." ;;
+        --|-*) shift ;;
+        *) break ;;
+      esac
+    done
+    [ $# -gt 0 ] && [ ! -e "node_modules/.bin/${1##*/}" ] \
+      && ask "$1 is not installed in this project: the command would download it and run it. Confirm."
   done
   exit 0
 fi
@@ -216,6 +277,9 @@ push)
   refs=$(printf '%s\n' "$args" | grep -v '^-' | sed -e 's@^+@@' -e 's@^.*:@@' -e 's@^refs/heads/@@')
   if printf '%s\n' "$refs" | grep -qxF -- "$protected" || { [ -z "$default" ] && printf '%s\n' "$refs" | grep -qxF master; }; then
     ask "Push command references the protected branch by name; confirm target."
+  fi
+  if printf '%s\n' "$args" | grep -qE -- '^(--de(l(e.*)?)?|-[a-zA-Z]*d[a-zA-Z]*|:.+)$'; then
+    ask "This push deletes a branch on the remote; confirm."
   fi
   ;;
 
@@ -264,21 +328,11 @@ commit)
   # Skipping .husky/pre-commit skips its typecheck and lint; the harness
   # forbids it (opsx-apply-git references/ci-probes.md).
   [ -n "$no_verify" ] && ask "This commit skips .husky/pre-commit (--no-verify, -n, HUSKY=0 or core.hooksPath): typecheck and lint won't run. Confirm."
-  # Plain output whatever the user's git config says: a colour code or an
-  # external diff tool would hide the added lines from the scan below.
-  diff=$(git diff --no-color --no-ext-diff $against)
   # Unreadable command: keep the old fallback to the whole tree when nothing
   # is staged, rather than allow what used to be asked about.
-  if [ -z "$cmd" ] && [ -z "$diff" ]; then against=HEAD; diff=$(git diff --no-color --no-ext-diff HEAD); fi
-  # Added lines only: taking a secret out of the code is not a leak.
-  added=$(printf '%s\n' "$diff" | grep '^+')
-  # Known token shapes count on any line, in their exact case. The loose
-  # name=value shapes skip lines that read the value from the environment.
-  tokens='-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22}|xox[abeprs]-[A-Za-z0-9-]{10}|sk-ant-[A-Za-z0-9_-]{20}|[rs]k_live_[A-Za-z0-9]{16}|AIza[A-Za-z0-9_-]{35}'
-  named='(secret|api)_?key[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+_.-]{16,}|password[[:space:]]*[:=][[:space:]]*[^[:space:]]{8,}'
-  if printf '%s\n' "$added" | grep -qE -- "$tokens" \
-     || printf '%s\n' "$added" | grep -vE 'process\.env|import\.meta\.env|os\.environ|ENV\[' | grep -qEi -- "$named"; then
-    ask "Staged diff matches a secret-like pattern (API key, private key block, or hardcoded password). Confirm before committing."
+  if [ -z "$cmd" ] && git diff --quiet --no-ext-diff $against; then against=HEAD; fi
+  if ! secrets=$(sh "$(dirname "$0")/secret-scan.sh" $against); then
+    ask "Staged diff matches a secret-like pattern (a key, a token or a password) in: $(printf '%s\n' "$secrets" | sed -n 's/^  //p' | tr '\n' ' '). Confirm before committing."
   fi
   # The size threshold is about what a person reviews line by line, so the
   # manifest's lockfile (generated, never read that way) is left out of the

@@ -17,12 +17,15 @@ exists to prevent.
 | --- | --- | --- |
 | `openspec/config.yaml` | Step 2b | create if absent; otherwise add missing `context`/`rules` keys **and any individual rule missing from a `rules.*` key that already exists** — a repo configured by an earlier version has `rules.proposal`, so "the key is there" is not "the rules are there" (0.5.0's Given/When/Then acceptance-criterion rule reaches configured repos only this way); never touch `schema`, never replace existing content without asking |
 | `.husky/pre-commit`, `.husky/pre-push` | Step 3 | append missing checks, never clobber. `.husky/pre-push` (0.11.0, 0.12.0): see "The 0.11.0 pre-push" and "The 0.12.0 log-only check" below |
+| `.husky/secret-scan.sh` | Step 3 | the plugin's file, copied (0.18.0): differs from the plugin's copy → replace it, saying so in the report |
 | `scripts/deps-audit.mjs`, `scripts/audit-allowlist.json` (`references/deps-audit.md`) | Step 3, on a "yes" only (0.12.0) | copied only when `depsAudit` is `"script"`; an existing allowlist is never touched — its entries are the project's decisions. An existing script that differs from the reference (0.13.1 fixed one that let a high advisory without a GHSA id through) → show the diff and replace it on the user's yes. See "The 0.12.0 audit script" below |
 | `.gitignore` (`.claude/.last-pre-push.json`) | Step 3 | append the line if missing, only when `.husky/pre-push` writes the note (0.11.0) |
 | `.claude/docs/git-conventions.md` | Step 5 | create if absent; diff and ask if it differs |
 | `.claude/docs/review-gates.md` | Step 5 | create if absent; diff and ask if it differs |
 | `.claude/docs/laziness-ladder.md` | Step 5 | create if absent; diff and ask if it differs |
-| `.claude/settings.json` (`permissions` only) | Step 6 | merge and de-duplicate entries. This includes the test-runner line `Bash(npx {{TEST_RUNNER_CMD}}:*)` (0.10.2), substituted from the manifest's `testRunner`; a runner other than vitest/jest gets no line. `Bash(npx playwright test:*)` (0.11.0) is merged in the same way when `@playwright/test` is in `devDependencies`, and never as `npx playwright:*`. Three old `allow` entries are removed (0.13.1), see "The 0.13.1 permissions" below, and the OpenSpec ones with the package (0.16.0) |
+| `.claude/settings.json` (`permissions` only) | Step 6 | merge and de-duplicate `allow`, `ask` and `deny` entries, with the placeholders filled from the manifest. Old entries are removed only as "The 0.13.1 permissions", "The 0.16.0 end of the OpenSpec package" and "The 0.18.0 permissions and pre-commit" below say, each time as a diff the user confirms |
+| `.claude/settings.local.json` (`permissions.allow` only) | Step 6 | the rules for this plugin's own scripts (0.18.0), **replaced on every upgrade**: the plugin's folder changes with its version. Also written when the repository is already up to date but this machine's file lacks them |
+| `.gitignore` (`.claude/settings.local.json`) | Step 6 | append the line if missing (0.18.0) |
 | `.claudeignore` | Step 7 | append missing lines |
 | `playwright.config.*` | Step 1b, on a "yes" only | created only when absent and the user accepts it (`references/test-layers.md`); an existing one is never edited — its gaps are listed in the report |
 | `package.json` `test:integration` script, `vitest.integration.config.ts` with `tests/integration/global-setup.ts` (`references/local-stack-profile.md`; or a second Jest config), the main test config's exclude | Step 1b, on a "yes" only | created only when the project has a local service, no integration script, and the user accepts (`references/test-layers.md`); the main config's change is shown as a diff first |
@@ -190,6 +193,37 @@ conversion. Run this section when `harnessVersion` is absent or below 0.16.0.
 Whatever the answer, don't touch `openspec/`, `skillsScope` in its
 `config.yaml`, or `~/.config/openspec/`, which other projects share.
 
+## The 0.18.0 permissions and pre-commit
+
+Merge the template's new `allow`, `ask` and `deny` entries as usual, then show
+the removal of these old `allow` entries as one diff and apply it on the
+user's yes. An entry the user wrote in another spelling is theirs: leave it.
+
+- `Bash(git checkout *)`, `Bash(git branch:*)`: they also throw work away and
+  delete branches. `Bash(git switch:*)` covers moving between branches.
+- `Bash(kill:*)`, `Bash(sleep:*)` and `Bash(curl -s <devServerUrl>)`: the
+  plugin's script now starts, polls and stops the development server.
+- `Bash(cd:*)`, `Bash(echo:*)`, `Bash(which:*)`, `Bash(mkdir:*)`,
+  `Bash(git status:*)`, `Bash(git diff:*)`, `Bash(git log:*)`,
+  `Bash(git rev-parse:*)`, `Bash(git ls-remote:*)`: Claude Code runs the
+  reading ones without a rule, and `Bash(mkdir -p *)` replaces the other.
+- `Edit(./.claude/docs/**)`, `Edit(./.claude/harness.json)`: never had an
+  effect.
+- `Bash(node "/*/…/<script>.mjs" *)`: matched a file of that name in any
+  folder. The exact rules go to `.claude/settings.local.json`.
+
+`.husky/pre-commit` (`references/git-hooks.md` step 2) gained the secret scan
+and skips a commit of the harness log alone:
+
+1. The hook is exactly the chain this skill wrote before (`<pm> typecheck &&
+   <pm> lint && npx lint-staged`, or without the first link) → show the new
+   hook as a diff and replace it on the user's yes.
+2. Anything else → print the new block and ask the user to merge it by hand;
+   one report line says so.
+
+`scripts/deps-audit.mjs` listed in the coverage report → offer the line from
+`references/deps-audit.md`, "Script chosen", step 1.
+
 ## How upgrade mode runs
 
 Run only the steps that create or extend files, and only for what is
@@ -238,12 +272,20 @@ actually missing. Concretely:
 - **Branches without a question** (0.13.2): add the template's paragraph
   that starts "The agent creates these branches" to the "Branch naming"
   section of `.claude/docs/git-conventions.md` if it is missing.
+- **One run, one branch, one PR** (0.18.0): `.claude/docs/git-conventions.md`
+  still says "One group = one branch = one", or has the archive move "after
+  the run's PR has merged" among its commit points → show the template's
+  "Branch naming", "Commit messages", "OpenSpec task granularity" and "Where an
+  agent commits without being asked" as one diff and replace them on the
+  user's yes. The same for `.claude/docs/review-gates.md`
+  when it says "PLAUSIBLE-only or clean reviews never pause anything".
 - **Walk the inventory above** and apply each row's merge rule: create what
   is absent, append what is missing from what exists, and never overwrite a
   file the user may have edited without showing them the diff first. This is
   the rule this skill already follows everywhere; upgrade mode adds no new
   license to overwrite.
-- **Verify the toolchain** — Step 8b runs in upgrade mode too. A script the
+- **Verify the toolchain** — Step 3's checks and Step 8b run in upgrade mode
+  too. A script the
   project renamed since the repo was set up is exactly the kind of drift an
   upgrade should surface.
 - **Then write `harnessVersion`** (Step 8b writes it, not Step 8), and only
@@ -278,7 +320,7 @@ Run this only when the main branch tracks the file
 (`git ls-tree --name-only <main> -- PROGRESS.md` prints it). `<main>` is
 `git symbolic-ref --short refs/remotes/origin/HEAD` without `origin/`; no
 `origin` → `main`, else `master` if `git rev-parse --verify -q master`
-finds it — the same default `hooks/git-guard.sh` uses. Before
+finds it — the same default `../../../hooks/git-guard.sh` uses. Before
 anything else, check that nothing but `PROGRESS.md` is uncommitted:
 `git status --porcelain --untracked-files=no` lists no other file. Another
 file listed → skip this section, say why in the report, and take the
@@ -286,7 +328,7 @@ fallback below.
 
 **Undo**, whenever a step below says so: on the main branch with this
 section's changes staged, `git restore --staged .gitignore PROGRESS.md`
-and `git checkout -- .gitignore`; then `git checkout <current branch>` if
+and `git checkout -- .gitignore`; then `git switch <current branch>` if
 not on it; `cp "$keep" PROGRESS.md`,
 `rm "$keep"`; take the fallback below, and name the
 failed step in the report. Without the unstaging, the checkout back fails
@@ -298,7 +340,7 @@ whenever the two branches' `PROGRESS.md` differ.
    command: a variable doesn't survive to the next call. Note the current
    branch. If `PROGRESS.md` has uncommitted changes,
    `git checkout -- PROGRESS.md` (the copy holds them).
-2. `git checkout <main>`, `git pull --ff-only origin <main>` (no `origin` →
+2. `git switch <main>`, `git pull --ff-only origin <main>` (no `origin` →
    skip the pull). Either fails (an untracked file in the way, a local
    main that diverged from `origin`) → Undo.
 3. On the main branch: `git rm --cached PROGRESS.md`, append `PROGRESS.md`
@@ -312,7 +354,7 @@ whenever the two branches' `PROGRESS.md` differ.
    `gh pr create --base <main> --head chore/progress-out-of-git` (forge
    `"other"` → print the branch to open it by hand). Say so in the report.
 5. Back to the current branch (skip when it is the main branch):
-   `git checkout <current branch>`, then `git merge <main> --no-edit`. A
+   `git switch <current branch>`, then `git merge <main> --no-edit`. A
    conflict on `PROGRESS.md` alone (the branch changed it, main deleted
    it) → `git rm --cached PROGRESS.md`, `git commit --no-edit`. Any other
    conflict → `git merge --abort`, and say in the report that this branch

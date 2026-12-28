@@ -2,7 +2,7 @@
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@0.0.78", "--caps=storage"]
+      "args": ["-y", "@playwright/mcp@0.0.78", "--caps=storage", "--browser", "chromium", "--isolated"]
     },
     "context7": {
       "command": "npx",
