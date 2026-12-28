@@ -8,15 +8,16 @@ instead. Shipping a `.claudeignore` file with no enforcement behind it would
 just be a file nobody reads.
 
 This plugin makes the file real by pairing it with the `claudeignore-guard`
-`PreToolUse` hook in `hooks/hooks.json`, which reads `.claudeignore` (simple
+`PreToolUse` hook in `../../../hooks/hooks.json`, which reads `.claudeignore` (simple
 glob patterns, one per line, `#` comments) and denies `Read`/`Grep` calls
 whose target path matches a pattern.
 
 ## Division of responsibility with `permissions.deny`
 
-- **`permissions.deny`** — the actually-enforced, can't-be-routed-around
-  block for anything sensitive: secrets, `.env` files, destructive commands.
-  Enforced by Claude Code itself, not by this plugin's own hook logic.
+- **`permissions.deny`** — the block for anything sensitive: secrets, `.env`
+  files, destructive commands. Claude Code enforces it itself, but for shell
+  commands it compares text, so an unusual spelling gets past it. Only the
+  sandbox (`/sandbox`) is enforced by the operating system.
 - **`.claudeignore` + the guard hook** — a lower-stakes, gitignore-style
   convenience layer for keeping build output, caches, and coverage reports
   out of context (noise reduction, not security). It uses simple glob

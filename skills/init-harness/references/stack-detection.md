@@ -15,14 +15,16 @@ file is the fix — one text, one set of checks.
 
 ## Package manager
 
-Check for a lockfile in the repo root, in this order:
+The `packageManager` field of `package.json` decides when it is there
+(`"pnpm@9.1.0"` → `pnpm`). Without it, check for a lockfile in the repo root:
 
 1. `yarn.lock` → `yarn` (run scripts as `yarn <script>`)
 2. `package-lock.json` → `npm` (run scripts as `npm run <script>`)
 3. `pnpm-lock.yaml` → `pnpm` (run scripts as `pnpm <script>`)
 
-If none exist yet, ask the user which one they want — never guess on an
-empty repo.
+Ask the user which one they want when there is neither a field nor a
+lockfile, when several lockfiles are there and no field, or when the field
+and the only lockfile name different managers. Never guess.
 
 ## Framework
 

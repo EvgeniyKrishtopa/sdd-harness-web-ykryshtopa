@@ -11,10 +11,12 @@
 //   node progress.mjs clock-out --change <slug|none> --branch <name>
 //        --last-commit "<hash> — <subject>" --done "<groups|none>"
 //        --in-progress "<group|none>" --blocked "<group/task — reason|none>"
-//        [--next "<step>"]... --clock-in <ISO> [--clock-out <ISO>] [--file PROGRESS.md]
+//        [--next "<step>"]... --clock-in <ISO> [--clock-out <ISO>]
 //   (a value starting with "-" is passed as --name=-value)
-//   node progress.mjs pause --change <slug> [--date <YYYY-MM-DD>] --reason "<one line>" [--file ...]
-//   node progress.mjs pr-target --parent <branch> --target <branch> [--date <YYYY-MM-DD>] [--file ...]
+//   node progress.mjs pause --change <slug> [--date <YYYY-MM-DD>] --reason "<one line>"
+//   node progress.mjs pr-target --parent <branch> --target <branch> [--date <YYYY-MM-DD>]
+//   It writes PROGRESS.md of the current folder and nothing else: the script is
+//   allowed without a question, so it must not take a file name.
 //   --clock-out and --date default to now (UTC): a "$(date ...)" in the call
 //   would make Claude Code ask for permission on every run.
 //
@@ -36,7 +38,7 @@ function fail(msg) {
 }
 
 const OPTIONS = Object.fromEntries(
-  ['file', 'change', 'branch', 'last-commit', 'done', 'in-progress', 'blocked', 'clock-in', 'clock-out', 'date', 'reason', 'parent', 'target']
+  ['change', 'branch', 'last-commit', 'done', 'in-progress', 'blocked', 'clock-in', 'clock-out', 'date', 'reason', 'parent', 'target']
     .map((name) => [name, { type: 'string' }]),
 );
 OPTIONS.next = { type: 'string', multiple: true, default: [] };
@@ -186,7 +188,7 @@ function prTarget(file, a) {
 }
 
 const { command, args } = parseArgs(process.argv.slice(2));
-const file = args.file ?? 'PROGRESS.md';
+const file = 'PROGRESS.md';
 if (command === 'clock-out') clockOut(file, args);
 else if (command === 'pause') pause(file, args);
 else if (command === 'pr-target') prTarget(file, args);

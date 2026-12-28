@@ -20,7 +20,7 @@ second process they may not have meant to run, started and kept resident for
 the whole session.
 
 Gate 3 in particular no longer touches theirs at all:
-`agents/web-qa-manual-tester.md` lists only the plugin-namespaced tools,
+`../../../agents/web-qa-manual-tester.md` lists only the plugin-namespaced tools,
 precisely so a browser pass can't silently run on an unpinned version. So a
 duplicate Playwright MCP is pure cost — no benefit, no harm beyond the
 process.

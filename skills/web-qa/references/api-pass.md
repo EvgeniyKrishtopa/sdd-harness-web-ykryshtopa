@@ -1,14 +1,14 @@
 # The API pass — live requests to the endpoints a change touched
 
-Read from `SKILL.md` "Applicability", when the change's diff touches code
+Read from `SKILL.md` "What to check", when the change's diff touches code
 that answers requests. Tests stub things out; this pass asks the running
 server. It uses the same dev server, environment check, fix loop, teardown
 and log as the browser pass. `SKILL.md` has those; here is only what differs.
 
 ## 1. List the endpoints
 
-From the **whole change's** diff against the parent branch: every endpoint
-whose handler, guard, validation or service the diff changed. One row each —
+From the **whole change's** range (`SKILL.md`, "What to check"), never the
+diff against the parent branch: every endpoint whose handler, guard, validation or service the diff changed. One row each —
 method, full path, and the acceptance criteria from `proposal.md` it has to
 meet. A chore run has no proposal: write what the task promises.
 
@@ -22,8 +22,8 @@ meet. A chore run has no proposal: write what the task promises.
 
 ## 2. The address
 
-`apiUrl` from `.claude/harness.json`, else the live address from `SKILL.md`
-step 4. `apiUrl` is set and doesn't answer within 60 s → an **environment
+`apiUrl` from `.claude/harness.json`, else the `url=` that `server start`
+printed. `apiUrl` is set and doesn't answer within 60 s → an **environment
 failure**, handled as `SKILL.md` "Check the environment" says (no
 `debug-loop`): "the API at `<apiUrl>` doesn't answer: `scripts.dev` doesn't
 start it, or the address is wrong".
@@ -37,7 +37,7 @@ three → `sonnet`; otherwise `models.webQa` as set. Say it in one line. Pass:
 - the address and the list from section 1;
 - the exact command from `SKILL.md`, quotes included — written another way it
   asks for permission on every request;
-- the file the dev server's output goes to;
+- the exact `server output` command from `SKILL.md`, for the server's log;
 - how to sign in, if the project says it (a sign-in endpoint, a seeded local
   account). Never a value from `.env*`;
 - "environment check passed", when it did.

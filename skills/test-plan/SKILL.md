@@ -1,6 +1,6 @@
 ---
 name: test-plan
-description: Builds the requirement-to-test coverage table for an OpenSpec change before implementation starts — one row per acceptance criterion, naming the test(s) that close it and its level (unit/integration/end-to-end), never a test-runner name. code-review (Gate 5) later checks written tests against this table instead of judging coverage on impression. Use once a change's artifacts are drafted and reviewed, before opsx-apply-git begins implementing it — "test plan for <change>", "plan tests for <change>", "write the test plan".
+description: Builds a change's table of tests before implementation — one row per acceptance criterion, with the test that closes it and its level. Use once the documents are reviewed — "test plan for <change>", "plan tests for <change>", "write the test plan".
 ---
 
 Build the requirement-to-test coverage table `code-review` later checks

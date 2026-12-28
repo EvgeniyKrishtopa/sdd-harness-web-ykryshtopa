@@ -1,0 +1,45 @@
+# Checks of the plugin itself. Nothing here is ever written into a project the
+# plugin sets up.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The hooks run in the user's own shell tools, which differ here.
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # For `claude plugin validate`, which needs no sign-in.
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Every test, all of them even after a failure
+        run: |
+          git config --global user.name tests
+          git config --global user.email tests@example.com
+          git config --global init.defaultBranch main
+          failed=""
+          for t in tests/*.sh; do
+            echo "::group::$t"
+            bash "$t" || failed="$failed $t"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::failed:$failed"
+            exit 1
+          fi

@@ -1,6 +1,6 @@
 ---
 name: ui-plan
-description: Builds openspec/changes/<change>/ui-plan.md — the screen/states/components/value-source table for a change that touches the interface, before the scaffold stage or opsx-apply-git write any component code. Reads docs/design-system.md for state names and reusable component names instead of inventing either. Off by default; needs designSystem.enabled in .claude/harness.json — the same key as design-system, since one is meaningless without the other. Use once a change's proposal (and test-plan, if it already has one) are settled, before scaffold — "ui-plan for <change>", "plan the UI for <change>", "план интерфейса для <change>".
+description: Builds a change's ui-plan.md — its screens, their states, the components to reuse and where the values come from. Off unless designSystem.enabled. Use for a change that touches the interface, before its reviews — "ui-plan for <change>", "plan the UI for <change>", "план интерфейса".
 ---
 
 Build the screen-by-screen table the scaffold stage and `opsx-apply-git`
@@ -10,10 +10,10 @@ duplicate.
 
 ## Trigger
 
-By change name, once its proposal (and `test-plan`, if it already has one)
-are settled. Called automatically by `opsx-propose-review` right after its
-test-plan step; run this standalone only for a change that predates that
-wiring.
+By change name, once its documents are written and their ambiguities settled.
+Called by `opsx-propose-review` (its step 5), before the reviews and the test
+plan: a mockup that adds a state would send both of them round again. On its
+own only for a change that has no plan yet.
 
 ## Action
 

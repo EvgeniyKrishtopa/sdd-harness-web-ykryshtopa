@@ -4,7 +4,7 @@ A flat file at the target repo's root, one always-current version — no
 history, no append-only log. It exists so a new session's first read answers
 what `git log -5` can't: what's already done, what's in progress, what's
 blocked and why, and what to do next. The `SessionStart` hook in this
-plugin's `hooks/hooks.json` prints its `Status`/`Next steps` sections
+plugin's `../../../hooks/session-start.sh` prints its `Status`/`Next steps` sections
 automatically at the start of every session (plain shell, 0 model tokens);
 this file is where an agent or human reads the rest — clock-in/out history,
 the full done list — beyond that digest.
@@ -12,11 +12,12 @@ the full done list — beyond that digest.
 ## Who writes it, and when
 
 For the `Current change`/`Status`/`Next steps`/`Session log` sections: only
-`opsx-apply-git`, only at **run boundaries** — never per task, never on
+`opsx-apply-git`, only **when a run stops** — never per task, never on
 every `Stop`:
 
-- §4 step 7 (a run pauses with tasks remaining) — clock-out for this run.
-- §5 step 5 (a change is fully archived) — final clock-out for the change.
+- §4 step 7: the run is done, or it stopped early (a blocked task, a failed
+  push, a fix loop that ran out of attempts, a question nobody answered).
+- §5 step 5: the whole change is finished.
 
 Both go through one script, `opsx-apply-git/scripts/progress.mjs`
 (`clock-out`), never through a free-text or regex edit of the file. Earlier
@@ -88,14 +89,14 @@ The `Paused changes` section holds a *different* change than the one
 `Current change` describes — a whole change set aside to start another,
 not a task-level block inside the active one (that's the `Blocked:` line
 above, which stays scoped to the current change's own `tasks.md`). Absent
-entirely until `opsx-propose-review`'s project-level WIP check (#U5) first
+entirely until `opsx-propose-review`'s project-level WIP check first
 writes to it; omit the heading rather than leaving it empty.
 
 Two skills touch it, each in one direction only, both through
 `progress.mjs`: `opsx-propose-review` appends a line (`pause`) when the user
 explicitly pauses an unarchived change to start a new one; `opsx-apply-git`'s
 `clock-out` removes that change's own line — nothing else in the section —
-the next time it reaches a run boundary (§4 step 7 / §5 step 5) *for that
+the next time it clocks out (§4 step 7 / §5 step 5) *for that
 same paused change*, since resuming it implies it isn't paused anymore. Every other regeneration this file undergoes (a run
 boundary for whatever change is currently `Current change`, which is a
 *different* change than the one being resumed) must leave this section

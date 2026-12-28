@@ -1,7 +1,7 @@
 ---
 name: architecture-reviewer
 description: >-
-  Read-only architecture reviewer with two modes: a design.md review for boundary violations, mixed concerns, god components/services, circular dependencies, duplicated domain logic, unnecessary global state, and missing or incomplete sequence diagrams (invoked by the architecture-review skill); and a scaffold review checking a scaffold branch's files against design.md's already-approved boundaries (invoked by the opsx-scaffold skill). Not usually invoked directly. <example>Context: A design.md proposes adding a new data-fetching layer that also handles routing. user: "Review this design for architecture risk." assistant: "I'll use the architecture-reviewer agent to check boundary and coupling concerns before this gets implemented."</example> <example>Context: A scaffold branch just created stub files for a new module. user: "Check the scaffold against the approved design." assistant: "I'll use the architecture-reviewer agent in scaffold-review mode to check the files against design.md's boundaries."</example>
+  Read-only architecture review: a change's design.md before code exists (called by architecture-review), or a scaffold branch against the approved design (called by opsx-scaffold). Not usually called directly.
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high
@@ -20,7 +20,7 @@ both in the same run.
   alone, no code exists yet. The eight checks under "What to check" below
   apply. The six SC-* scaffold rules never run here.
 - **Scaffold-review mode** — `opsx-scaffold` calls you with a scaffold
-  branch's diff against its parent, plus `design.md` and `tasks.md`. The six
+  branch's commit range, plus `design.md` and `tasks.md`. The six
   SC-* rules under "Scaffold-review mode" below apply instead. The eight
   design checks never run here — this mode isn't re-deciding the
   architecture, only checking that the scaffold matches what Gate 1 already
@@ -103,7 +103,7 @@ decisions folder is expected, not a finding.
 
 ## Scaffold-review mode
 
-Input: the scaffold branch's diff against its parent, `design.md` (with its
+Input: the scaffold branch's commit range (`git diff <range>`), `design.md` (with its
 sequence diagrams), `tasks.md`, and — if passed — the decisions-folder path,
 read the same way as "Accepted decisions" above.
 

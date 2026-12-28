@@ -85,7 +85,7 @@ A file that is already there (an upgrade) is merged into, never replaced.
   this file — `"other"` covers GitLab, Bitbucket,
   Azure DevOps, and no `origin` at all alike, since this harness's delivery
   step behaves identically (unsupported) on all three of the first group.
-  `opsx-apply-git`'s delivery step and `archive-run.md`'s PR-state check
+  `opsx-apply-git`'s delivery step and `finish-change.md`'s PR-state check
   both read this key instead of assuming GitHub.
 - `framework`, `packageManager`, `testRunner`, `buildDir`, `lockfile` — the
   values detected in Step 1 (`lockfile` is whichever of `yarn.lock`/
@@ -187,9 +187,12 @@ A file that is already there (an upgrade) is merged into, never replaced.
   (Gate 4+5) skips itself, at zero model cost, for a run whose cumulative
   diff changes fewer than `trivialDiffThreshold` lines (`git diff
   --shortstat`) **and** every changed path matches one of
-  `trivialDiffPaths` (cost-optimization #36). A script or HTML file is
-  always reviewed, whatever glob covers it (0.13.1) — a 3-line CSS tweak or a typo
-  fix in a `.md` file doesn't need a full review pass. A user who wants a
+  `trivialDiffPaths` — a 3-line CSS tweak or a typo fix in a `.md` file
+  doesn't need a full review pass. Always reviewed, whatever glob covers
+  them: scripts and HTML (0.13.1); since 0.18.0 also `public/_headers`,
+  `public/_redirects` and other `public/_*` files, `.well-known/`,
+  `.claude/`, `CLAUDE.md`, `AGENTS.md`, and an SVG with a script or a link in
+  it. A small edit there can open a hole or change what the agent does. A user who wants a
   stricter or looser bar edits this manifest directly; there's no separate
   prompt for it.
 - `maxFixAttempts` — seed with `2`, the same don't-ask-unless-raised
@@ -199,8 +202,8 @@ A file that is already there (an upgrade) is merged into, never replaced.
   this manifest directly.
 - `disabledRules` — an array of rule codes (`"CR-07"`, `"SR-02"`, `"DR-03"`,
   ...) this project has switched off, keyed against the permanent codes
-  listed in `agents/code-reviewer.md`, `agents/spec-reviewer.md`,
-  `agents/deep-reviewer.md`, and `agents/security-auditor.md`. Seed it as an
+  listed in `../../../agents/code-reviewer.md`, `../../../agents/spec-reviewer.md`,
+  `../../../agents/deep-reviewer.md`, and `../../../agents/security-auditor.md`. Seed it as an
   empty array; a user edits this list directly when one rule proves
   consistently unhelpful for their project — no separate prompt for it, the
   same don't-ask-unless-raised treatment as `trivialDiffThreshold` above.
@@ -259,17 +262,17 @@ A file that is already there (an upgrade) is merged into, never replaced.
   `model` override, so this is the actual place a user changes which model a
   delegation runs on, not the agent files themselves. There is no separate
   `testCoverage` key: Gate 5 (test-coverage) is folded into the same
-  `code-review` delegation as Gate 4 (cost-optimization #33), so it runs on
+  `code-review` delegation as Gate 4, so it runs on
   `models.code`. `clarify` is the same kind of entry for the
   `devils-advocate` agent — not a review gate itself, but read and overridden
   the same way. `deep` (added 0.5.0) is the entry for the `deep-reviewer`
   agent, the security/architecture-as-built pass `code-review` spawns only
   when its risk prefilter fires; it is seeded on a larger model than
   `code` precisely because it runs rarely — see
-  `skills/code-review/references/deep-review.md`. `webQa` (0.12.0) is the
+  `../../code-review/references/deep-review.md`. `webQa` (0.12.0) is the
   model for three flows or fewer: when it is `haiku` (or missing) and a pass has more
   than three flows, `web-qa` runs it on `sonnet` instead — see
-  `skills/web-qa/SKILL.md` "Action". The same key and the same limit apply to
+  `../../web-qa/SKILL.md` "Action". The same key and the same limit apply to
   `api-tester` (0.17.0), counting endpoints instead of flows. Only depart from the seeded
   defaults if the user asks for a different tier or doesn't have access to
   one of these models. `security-auditor` (0.15.0) has no key on purpose: its

@@ -90,7 +90,9 @@ echo "-- what it refuses --"
 new_repo
 refuses "a slug that is a path" "kebab-case" take --change ../x --branch chore/spec-demo
 refuses "save before take" "run take first" save --change demo --message m
-refuses "a spec branch that is gone" "may have merged" take --change demo --branch chore/spec-gone
+refuses "a branch that isn't a spec branch" "must be chore/spec-demo" take --change demo --branch main
+refuses "another change's spec branch" "must be chore/spec-demo" take --change demo --branch chore/spec-demo-v2
+refuses "a spec branch that is gone" "may have merged" take --change demo --branch chore/spec-demo--9
 spec take --change demo --branch chore/spec-demo
 refuses "taking twice" "already taken" take --change demo --branch chore/spec-demo
 tick 1.1

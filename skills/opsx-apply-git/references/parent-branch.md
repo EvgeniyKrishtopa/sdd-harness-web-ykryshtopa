@@ -1,8 +1,8 @@
 # §1 — which branch is the parent
 
 Read this when §1 step 1 starts on the main branch or on a branch that
-looks like a leftover group branch, and for §1 step 3 and §2 step 1 on every
-run. All of them decide where the next group is cut and where its PR goes, so they act
+looks like a leftover group branch, for §1 step 3 and §2 step 1 on every run,
+and when a sync of the parent fails. All of them decide where the next group is cut and where its PR goes, so they act
 on facts git or the forge can show, never on a guess.
 
 ## On the main branch (§1 step 1)
@@ -16,7 +16,7 @@ git branch -a --format='%(refname:short)' --list '*/<change>'
 ```
 
 - One branch (`<type>/<change>` and its `origin/` copy are one) →
-  `git checkout <type>/<change>`.
+  `git switch <type>/<change>`.
 - None → `git pull --ff-only origin <main>`, then
   `git checkout -b <type>/<change>` and `git push -u origin <type>/<change>`.
 - Two different branches → ask which one is the parent.
@@ -33,39 +33,59 @@ file is missing, stop the way §1 step 2 says.
 `forge` is `"github"` or absent → `gh pr view --json state,baseRefName`
 on the branch:
 
-- `MERGED` → `git checkout <baseRefName>` — that is the parent — and say so
+- `MERGED` → `git switch <baseRefName>` — that is the parent — and say so
   in one line: `Branch <group> is merged into <baseRefName>; switched to
-  <baseRefName>.` Then go on. An archive branch means the change is already
-  archived: report that and stop. A change with no pending tasks left goes
+  <baseRefName>.` Then go on. A change with no pending tasks left goes
   to §5 with this PR as the run's PR — unless it was a `chore/spec-*` PR,
   which is no run: go on to §2.
 - `OPEN` on a `chore/spec-*` branch → its `<baseRefName>` is the parent.
   Switch to it and go on: an open spec PR stops nothing.
-- Any other state, no PR for the branch, or `forge` `"other"` → stop and
-  ask which branch is the real parent.
+- `OPEN` on a run's branch → that run waits for its review. Look for comments
+  on the PR, `pr-comments.md`. None → say the PR waits for a merge and stop;
+  the user wants the next run now → its `<baseRefName>` is the parent.
+- `CLOSED`, no PR for the branch, or `forge` `"other"` → stop and ask which
+  branch is the real parent.
 
 Switch only on `MERGED`: the PR's own base is the one fact that says where
 the group's work went, and a wrong guess sends the next run to the wrong
 branch.
+
+## The parent can't be fast-forwarded (§3, "Syncing the parent")
+
+The local parent has commits `origin/<parent>` lacks. A run's PR merged with
+squash or rebase doesn't cause this: the local parent never held that run's
+commits. Find out whether they are upstream in another form:
+
+1. `git log --oneline origin/<parent>..<parent>` lists them;
+   `git cherry origin/<parent> <parent>` marks each one: `-` the same change
+   is upstream, `+` it isn't. A merge commit isn't listed by the second.
+2. Every commit of the log has a `-` → nothing would be lost. Show the list
+   and ask the human to type `! git reset --keep origin/<parent>` in the
+   prompt. They ran it → pull again, go on.
+3. Anything else (a `+`, a commit missing from the second list, a pull that
+   failed for another reason) → show what you found, stop and ask.
 
 ## A parent already in the main branch (§1 step 3)
 
 A parent merged into main and left behind keeps old code: a group cut from
 it builds on that. Skip this when the parent is the main branch itself.
 
+In one call, since a variable doesn't survive to the next one:
+
 ```bash
 git fetch origin
 main=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null \
   || git ls-remote --symref origin HEAD | awk '/^ref:/{sub("refs/heads/","",$2); print "origin/"$2; exit}')
+echo "main: $main"
 git merge-base --is-ancestor <parent> "$main" \
   && { ! git rev-parse -q --verify "origin/<parent>" >/dev/null \
        || git merge-base --is-ancestor "origin/<parent>" "$main"; } \
   && git rev-list --count "<parent>..$main"
 ```
 
-`$main` empty (no `origin`) or the check prints nothing or `0` → nothing to
+No main branch printed (no `origin`), or nothing or `0` after it → nothing to
 do; go on. A number above 0 → the parent, local and on `origin`, is all in
-`$main`, and `$main` has moved on. That is true of a merged parent, but
+main, and main has moved on. That is true of a merged parent, but
 also of a fresh one with no commits of its own yet: cut from main, nothing
 committed, and something else merged into main since. So:
 
@@ -80,8 +100,7 @@ committed, and something else merged into main since. So:
   recommend "catch up". `forge` is `"other"`, or `gh` fails → recommend
   nothing.
 - Ask (`AskUserQuestion`), the recommended option first:
-  - **Send PRs into main** — this change's group and archive PRs go into
-    the main branch;
+  - **Send PRs into main** — this change's PRs go into the main branch;
   - **Catch the parent up to main** — on the parent,
     `git pull --ff-only origin <main, without origin/>`, then
     `git push origin <parent>` if `origin/<parent>` exists. Always a
@@ -100,9 +119,8 @@ committed, and something else merged into main since. So:
   `0`, and the flow goes on from the parent.
 - No answer → stop. Never cut a group from this parent without one.
 
-Main chosen → `git checkout <main, without origin/>`. From here it is the
-parent for the rest of this flow: syncing, the group branch, the run's PR,
-the archive PR.
+Main chosen → `git switch <main, without origin/>`. From here it is the
+parent for the rest of this flow: syncing, the group branch, the run's PR.
 
 The check sees a parent merged with a merge commit or fast-forward. A parent
 squash- or rebase-merged into main has new commit hashes there, so git

@@ -61,6 +61,11 @@ The user can download all of their records as one CSV file.
 
 ## Impact
 Affected code, APIs, dependencies.
+
+## New packages
+| Package | Why | Command |
+| --- | --- | --- |
+| zod@4.1.0 | validates the export form | npm install zod@4.1.0 |
 ```
 
 - Requirements are `FR-<n>` or `NFR-<n>`, never renumbered. Each acceptance
@@ -69,6 +74,11 @@ Affected code, APIs, dependencies.
   path; don't start a second one that means nearly the same. Name a new one
   after lasting behaviour (`user-auth`), not after this work
   (`add-login-endpoint`), and nest it only if the project already does.
+- `## New packages` lists every library the change needs and `package.json`
+  doesn't have, development ones included, with an exact version and the
+  project's own package manager. The agent isn't allowed to install anything,
+  so a package missing here stops an autonomous run halfway. None → leave the
+  section out.
 - Every capability listed gets a spec file. Behaviour doesn't change
   (refactoring, tooling) → write "None" and create no `specs/`. Never invent a
   requirement to fill it.

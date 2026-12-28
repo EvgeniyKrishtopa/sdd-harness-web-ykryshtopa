@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Writes docs/design-system.md — the project's one design record (basis, design tokens, UI primitives, state names, source) that ui-plan and the scaffold stage read instead of each guessing UI details on their own. Two entry modes chosen automatically — a short Q&A on an empty project, or extraction from an already-written UI on one that has it. Off by default; needs designSystem.enabled in .claude/harness.json. Once per project and again after a notable UI change, by hand or called by ui-plan when a change touches the UI and the document is missing or stale. Use for "design system for this project", "set up the design system", "extract the design system from the code", or in Russian "дизайн-система проекта", "собери дизайн-систему", "вытащи дизайн-систему из кода".
+description: Writes docs/design-system.md, the project's design record (tokens, UI primitives, state names), from a short Q&A or from existing UI code. Off unless designSystem.enabled. Use for "set up the design system", "extract the design system from the code", "собери дизайн-систему".
 ---
 
 Write the one document later UI-aware steps (`ui-plan`, once it exists; the
@@ -41,7 +41,7 @@ check: `claude mcp list`, look for a connected server named like Figma or Pencil
   code as usual; the Source line starts with `Claude Design — a mockup per
   change`. From then on `ui-plan` writes a brief for every change that
   touches the interface and waits for the mockup's link
-  (`skills/ui-plan/references/claude-design.md`).
+  (`${CLAUDE_PLUGIN_ROOT}/skills/ui-plan/references/claude-design.md`).
 - **Connected** → use its values silently, no questions; name the tool in the document's source section.
 - **Not connected, existing doc's Source line not already marked "skipped"**
   → one `AskUserQuestion`: Claude Design / connect Figma / connect Pencil /

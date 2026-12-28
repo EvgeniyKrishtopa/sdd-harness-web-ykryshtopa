@@ -22,12 +22,12 @@ found the same way as in `parent-branch.md`:
 git fetch origin
 main=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null \
   || git ls-remote --symref origin HEAD | awk '/^ref:/{sub("refs/heads/","",$2); print "origin/"$2; exit}')
-base="${main#origin/}"
-git checkout --no-track -b "chore/<slug>" "$main"
+echo "main: $main" && git checkout --no-track -b 'chore/<slug>' "$main"
 ```
 
-`<parent>` below is `$main` in every `git diff`/`git log`, and `$base` (no
-`origin/`) wherever a branch name is meant: `gh pr create --base "$base"`,
+Write the printed name out in every later command: `$main` is empty there.
+`<parent>` below is that name (`origin/main`) in every range, and the same
+without `origin/` wherever a branch is meant: `gh pr create --base main`,
 the printed PR for `forge` `"other"`, §4 step 5. The human names another
 branch → use it instead. No `origin` → stop and ask.
 
@@ -77,7 +77,8 @@ the change's **last** run:
 - §4 step 3: `harness-review`'s precondition is always checked (a chore has
   no "last group" to wait for).
 - §4 step 3a: the replay runs as a last run — the affected scenarios over
-  the chore's diff, `--change "<slug>"` (`e2e-replay.md`). A dependency
+  the chore's diff, `--change '<slug>'` (`e2e-replay.md`). The whole change is
+  this one run, so its range is `<parent>..HEAD` and `task-base` isn't needed. A dependency
   bump is exactly what can break an old flow.
 - `architecture-review` and `spec-review` never run: there is no change to
   review.
@@ -90,7 +91,7 @@ pre-push hook, its note and its log line work as in any run
 ## 4. PR
 
 Push, then commit and push the log (`log-findings.md`, "Committing the
-log"), then open the PR into `$base` (or print it, for `forge` `"other"`).
+log"), then open the PR into the main branch (or print it, for `forge` `"other"`).
 The body has the same two sections as any run:
 
 - **What changed and why** — 3-5 plain sentences, as in `SKILL.md` §4

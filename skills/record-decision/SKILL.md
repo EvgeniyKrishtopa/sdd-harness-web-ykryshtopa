@@ -1,6 +1,6 @@
 ---
 name: record-decision
-description: Records an architecture or convention decision reached outside the normal review flow — in chat, a meeting, a whiteboard, or directly in code — as an Accepted entry in docs/decisions/ (or docs/adr/ if the project already has one). Use when a decision is already settled and just needs to be written down, e.g. "we decided to use X for Y", "write down that we're doing Z", "record this decision".
+description: Records an architecture or convention decision that is already settled, as an entry in docs/decisions/ (or docs/adr/). Use for "we decided to use X for Y", "write down that we're doing Z", "record this decision".
 ---
 
 Write down a decision nobody captured at the point it was actually made.
@@ -11,7 +11,7 @@ The user describes a decision that's already settled, reached somewhere
 this pipeline wasn't watching, and asks to have it recorded — or you
 notice one mid-conversation and it isn't written anywhere yet. This is
 **not** the normal path: a decision surfacing inside `opsx-apply-git`
-(`skills/opsx-apply-git/references/decision-threshold.md` covers both its
+(`${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/references/decision-threshold.md` covers both its
 cases) is recorded by that skill instead, since a human is already in the
 loop by construction there. Reach for this skill only when nothing else in
 the pipeline was present when the decision was actually made.
@@ -32,7 +32,7 @@ the pipeline was present when the decision was actually made.
    (YYYY-MM-DD)` and stop here; do not create a second file. None found →
    continue below.
 3. Gather, in plain conversation, what
-   `skills/init-harness/references/decision-template.md`'s template needs:
+   `${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/decision-template.md`'s template needs:
    the context that led to it, the decision stated concretely enough to
    act on, its consequences (positive and negative), and — required, never
    skip — the alternatives that were on the table and why each was passed

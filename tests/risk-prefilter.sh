@@ -1,21 +1,18 @@
 #!/usr/bin/env bash
-# Behaviour test for the deep-review risk prefilter in
-# skills/code-review/references/deep-review.md.
+# Behaviour test for the deep-review risk prefilter, `harness.mjs risk`.
 #
-# The prefilter is a shell block inside a Markdown reference, so nothing ran
-# it until a real project did: in 0.10.3 a diff adding
-# .github/workflows/ci.yml (token permissions, pull_request trigger) logged
-# "no risk signals" and skipped the only security review in the plugin. This
-# file extracts the block verbatim, points its range at a throwaway repo, and
-# checks the verdict per diff -- so a signal that silently stops firing, or
-# one that starts firing on every run, fails here instead of in a project.
+# In 0.10.3 a diff adding .github/workflows/ci.yml (token permissions,
+# pull_request trigger) logged "no risk signals" and skipped the only security
+# review in the plugin. Each case here is a small repo and the verdict it must
+# get, so a signal that silently stops firing, or one that starts firing on
+# every run, fails here instead of in a project.
 #
 # Run from anywhere:
 #   bash tests/risk-prefilter.sh
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DOC="$ROOT/skills/code-review/references/deep-review.md"
+SCRIPT="$ROOT/skills/opsx-apply-git/scripts/harness.mjs"
 
 pass_count=0
 fail_count=0
@@ -27,20 +24,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 echo "== deep-review risk prefilter :: behaviour test =="
-echo "Doc: $DOC"
 echo
-
-# The first ```bash block after "## The prefilter", with its placeholder
-# range replaced by the base commit each case creates.
-awk '/^## The prefilter/ {s=1} s && /^```bash/ {f=1; next} f && /^```/ {exit} f' "$DOC" \
-  | sed 's|^range="<parent>\.\.HEAD".*|range="base..HEAD"|' > "$TMP/prefilter.sh"
-
-if grep -q '^range="base\.\.HEAD"$' "$TMP/prefilter.sh"; then
-  ok "extracted the prefilter block and its range line"
-else
-  bad "could not find the prefilter block or its range=\"<parent>..HEAD\" line in $DOC"
-  echo; echo "Passed: $pass_count  Failed: $fail_count"; exit 1
-fi
 
 # new_repo -- a repo with one base commit, tagged `base`.
 new_repo() {
@@ -60,7 +44,7 @@ add_file() {
   git -C "$repo" add -A && git -C "$repo" commit -qm "add $1"
 }
 
-run_prefilter() { (cd "$repo" && bash "$TMP/prefilter.sh"); }
+run_prefilter() { (cd "$repo" && node "$SCRIPT" risk --range base..HEAD); }
 
 # expect <case name> <expected first line> [expected filename]
 expect() {
@@ -241,7 +225,87 @@ add_file src/report.ts 'const rows = await prisma.$queryRawUnsafe(sql);'
 expect "raw SQL through Prisma" "risk=content" "src/report.ts"
 
 echo
+echo "-- a check that was taken away fires (0.18.0) --"
+
+# rebase_file <path> <before> <after>: `before` is in the base, `after` in the diff.
+rebase_file() {
+  add_file "$1" "$2"; git -C "$repo" tag -f base >/dev/null; add_file "$1" "$3"
+}
+
+new_repo guard-call-removed
+rebase_file src/orders.ts 'export async function list(req) {
+  const user = await requireUser(req);
+  return db.orders(user.id);
+}' 'export async function list(req) {
+  return db.orders();
+}'
+expect "requireUser(req) removed" "risk=content" "src/orders.ts"
+
+new_repo sanitize-removed
+rebase_file src/comment.tsx 'const html = sanitize(comment.body);' 'const html = comment.body;'
+expect "sanitize(...) removed" "risk=content" "src/comment.tsx"
+
+new_repo validation-removed
+rebase_file src/orders.ts 'const input = orderInput.parse(await req.json());' 'const input = await req.json();'
+expect "input validation removed" "risk=content" "src/orders.ts"
+
+new_repo scope-removed
+rebase_file src/report.ts 'const rows = await db.find({ where: { tenantId: ctx.id } });' 'const rows = await db.find({});'
+expect "a query that lost its tenant" "risk=content" "src/report.ts"
+
+new_repo guard-commented-out
+rebase_file src/orders.ts '  await requireUser(req);' '  // await requireUser(req);'
+expect "a check that was commented out" "risk=content" "src/orders.ts"
+
+new_repo redirects
+add_file public/_redirects '/login https://example.test/ 302'
+expect "a redirect rule in public/" "risk=path" "public/_redirects"
+
+echo
+echo "-- words in a path are read whole (0.18.0) --"
+
+new_repo auth-forms
+add_file src/lib/OAuthCallback.ts 'export const a = 1;'
+expect "OAuthCallback" "risk=path" "src/lib/OAuthCallback.ts"
+
+new_repo auth-glued
+add_file src/lib/authservice.ts 'export const a = 1;'
+expect "a glued lowercase name" "risk=path" "src/lib/authservice.ts"
+
+new_repo authorize
+add_file src/lib/authorize.ts 'export const a = 1;'
+expect "authorize is not author" "risk=path" "src/lib/authorize.ts"
+
+new_repo sign-in
+add_file src/app/sign-in/form.tsx 'export const a = 1;'
+expect "sign-in in two words" "risk=path" "src/app/sign-in/form.tsx"
+
+new_repo session-token
+add_file src/lib/sessionToken.ts 'export const a = 1;'
+expect "sessionToken" "risk=path" "src/lib/sessionToken.ts"
+
+echo
 echo "-- does not fire --"
+
+new_repo author-card
+add_file src/components/AuthorCard.tsx 'export const AuthorCard = () => null;'
+add_file src/lib/authors.ts 'export const authors = [];'
+expect "AuthorCard and authors (0.18.0)" "risk=none"
+
+new_repo design-tokens
+add_file src/styles/design-tokens.css ':root { --space: 4px; }'
+add_file src/theme/tokens.ts 'export const space = 4;'
+expect "design tokens (0.18.0)" "risk=none"
+
+new_repo guard-moved
+rebase_file src/orders.ts 'const user = await requireUser(req);
+const page = 1;' 'const page = 1;
+const user = await requireUser(req);'
+expect "a check that only moved (0.18.0)" "risk=none"
+
+new_repo storage-removed
+rebase_file src/draft.ts 'localStorage.setItem("draft", text);' 'save(text);'
+expect "a risky call that was removed (0.18.0)" "risk=none"
 
 new_repo docs
 add_file docs/guide.md '# Guide

@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: Reviews a complete OpenSpec change (proposal, design, specs, tasks) for internal consistency, testable requirements, and traceability, and classifies each task group in tasks.md as isolated or judgement-heavy. Use after the full artifact set is drafted, before implementing or archiving a change.
+description: Reviews a whole OpenSpec change (Gate 2) for consistency, testable requirements and traceability, and marks each task group isolated or judgement-heavy. Use once all its documents are written, before implementation.
 ---
 
 Run **Gate 2** of this project's review pipeline: spec review.
@@ -27,29 +27,24 @@ and are filled in, and every capability `proposal.md` lists has its
    `full` — never assume a change opted into the cheaper route it never
    asked for.
 2. Beyond surfacing gaps, this is also where **task-group classification**
-   happens: the reviewer marks each `## N.` heading in `tasks.md` as
-   `isolated` or `judgement-heavy`, written back as a trailing
-   `<!-- isolated -->` / `<!-- judgement-heavy -->` HTML comment on the
-   heading. This classification is independent of findings — record it even
-   on an otherwise clean review — and it is what `opsx-apply-git` reads to
-   decide how far it can proceed autonomously. An unmarked group is treated
-   as `judgement-heavy` downstream — never let a group run unattended if
-   nobody classified it.
-3. On a **full** route, think through the isolated vs judgement-heavy call
-   per group explicitly, rather than eyeballing it — native extended
-   thinking covers this in one pass; the `sequential-thinking` MCP server
-   this project used to require for it is redundant with that and has been
-   removed (cost-optimization #39). On a **short** route, skip straight to
-   the classification — the checklist below still runs in full; only this
-   extra deliberation pass is size-gated.
+   happens: the reviewer proposes `isolated` or `judgement-heavy` for each
+   `## N.` heading in `tasks.md`, with a reason, and **you write it**: a
+   trailing `<!-- isolated -->` or `<!-- judgement-heavy -->` on the heading,
+   nothing else on the line changed. It is independent of findings, so record
+   it on a clean review too: `opsx-apply-git` reads it to decide how far it
+   may go alone, and treats an unmarked group as `judgement-heavy`.
+3. On a **full** route, think through the call per group explicitly before
+   writing it; the reviewer's proposal is a start, not a verdict. On a
+   **short** route, take the proposal as it is. The checklist below runs in
+   full on both.
 4. Traceability is ID-based, not a general impression: `spec-reviewer`'s
    checklist item 1 collects every `FR-`/`NFR-` identifier `proposal.md`
    defines and checks `tasks.md` for both directions — every identifier
    named by a task, every task naming an identifier. A change whose
    `proposal.md` carries no identifiers is reported as **"traceability
-   unavailable"**, never as passing; see `agents/spec-reviewer.md`.
+   unavailable"**, never as passing; see `${CLAUDE_PLUGIN_ROOT}/agents/spec-reviewer.md`.
 5. **Readiness checklist — assemble and print always, clean run or not.**
-   Five conditions, each named individually when unmet — never a generic
+   Six conditions, each named individually when unmet — never a generic
    "not ready":
    1. **Every required document is written** — re-confirm the Trigger's own
       condition directly against the files; name whichever one is missing or
@@ -75,21 +70,21 @@ and are filled in, and every capability `proposal.md` lists has its
       not one missing from the glossary entirely; that's outside its scope
       today.
 
+   6. **Every new package is on the list** — the reviewer's SR-06 result: a
+      library `design.md` or `tasks.md` counts on, missing from both
+      `package.json` and `proposal.md`'s `## New packages`, would stop an
+      autonomous run halfway.
+
    An unmet condition (never one marked N/A) is handled exactly like a
    CONFIRMED finding below — name it, and don't declare the change ready
-   until the user has seen it. Log each one as its own `kind: "finding"`
-   line per `skills/opsx-apply-git/references/log-findings.md`'s shape —
-   `gate: "spec-review"`, `finding`: which condition and what's missing,
-   `outcome`: `"fixed"` (artifact revised on the spot), `"deferred"`
-   (condition 4 only — logged under Open Questions with an owner and due
-   date), or `"rejected"` (the user chose to proceed anyway), `ruleNumber`:
-   empty — these conditions aren't numbered rules — with that block's
-   `>>` target replaced by the same kind of file as the verdict line below,
-   `.claude/harness-log/<branch>--spec-review--<UTC time>.jsonl`, with the
-   time taken at the moment of writing. This is what actually
-   makes "how often did work start against incomplete readiness"
-   answerable later; the gate-run `verdict` below only says *that*
-   something was unresolved, never *which* condition.
+   until the user has seen it. Log each one, saying which condition and what
+   is missing:
+   ```bash
+   node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" log-finding --change '<change-slug>' --gate spec-review --finding '<condition and what is missing>' --outcome <fixed|deferred|rejected>
+   ```
+   `fixed`: the document was corrected on the spot; `deferred`: condition 4
+   only, logged under Open Questions with an owner and a date; `rejected`: the
+   user chose to go on anyway.
 
 `tasks.md` carries a third, unrelated marker this skill never writes:
 `<!-- blocked: <reason> -->`, on an individual task's own checkbox line
@@ -115,52 +110,13 @@ before implementation ever starts. Don't conflate the two when reading
 
 ## Log this gate's run
 
-After delivering the verdict above, append one line to
-a new log file of its own, `.claude/harness-log/<branch>--spec-review--<UTC time>.jsonl`
-in the target repo — a plain shell append, 0 model tokens. This check runs on
-the change's parent branch, where nothing commits the log; a file of its
-own per run means two group PRs never carry the same file
-(`skills/opsx-apply-git/references/log-findings.md`, "Where the log lives"):
+After the verdict, once the agent's `<usage>` block has arrived:
 
 ```bash
-mkdir -p .claude/harness-log
-printf '%s\n' "$(jq -nc \
-  --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  --arg change "<change-slug>" \
-  --arg group "<route: short|full>" \
-  --arg gate "spec-review" \
-  --arg verdict "<clean|plausible|confirmed>" \
-  --arg skipReason "" \
-  --argjson durationMs <elapsed-ms> \
-  --argjson tokensTotal <subagent_tokens from the <usage> block> --arg tokensNote "<empty when tokensTotal is a real figure; why it is null otherwise>" \
-  --arg model "<model spec-reviewer actually ran on>" \
-  --arg reviewConfidence "<high|low, from spec-reviewer's own Output>" \
-  --argjson fixIterations 0 \
-  --argjson escalatedToHuman false \
-  '{ts:$ts,change:$change,group:$group,gate:$gate,verdict:$verdict,skipReason:$skipReason,durationMs:$durationMs,tokensTotal:$tokensTotal,tokensNote:$tokensNote,model:$model,reviewConfidence:$reviewConfidence,fixIterations:$fixIterations,escalatedToHuman:$escalatedToHuman}')" \
-  >> ".claude/harness-log/$(git branch --show-current | sed "s#/#--#g")--spec-review--$(date -u +%Y%m%dT%H%M%SZ).jsonl"
+node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" log --change '<change-slug>' --group '<short|full>' --gate spec-review --verdict <clean|plausible|confirmed> --duration-ms <ms> --tokens <subagent_tokens> --model <model> --confidence <high|low>
 ```
 
-Fill in the change slug, the verdict this run resolved to (per "Handling
-the result" above, `confirmed` also covers an unmet readiness condition,
-not only a `spec-reviewer` finding — this line alone only says *that* the
-run wasn't clean; the per-condition `kind: "finding"` lines are what say
-*which* condition it was), the wall-clock time spent from delegating to
-`spec-reviewer` to receiving its
-response, the model it actually ran on (`group` carries this run's route,
-`short` or `full`, in place of the task-group id this gate has none of — it
-always runs at change scope), and its stated `reviewConfidence`. `skipReason` is always empty
-here — this gate never logs `verdict: "skipped"` itself. `tokensTotal` is
-the `subagent_tokens` figure from the `<usage>` block the environment
-appends after the `spec-reviewer` delegation returns — never estimate
-this from `durationMs` or any other proxy.
-Write the line only once `<usage>` has arrived — a background delegation
-reports first. If it never arrives, `tokensTotal` is `null` and
-`tokensNote` says why; never `0`, which `harness-stats` reads as a free run.
-`fixIterations`/`escalatedToHuman`
-are always `0`/`false` here, literally — never computed — because this gate
-runs before implementation starts; there is no `debug-loop` fix cycle for
-either field to describe. If `jq` isn't available, construct the equivalent JSON line with
-`printf` instead. A failed log write never blocks the gate — note it in the
-report and move on; this is a diagnostic aid, not part of the pass/fail
-logic.
+`--group` carries the change's route, since this gate has no task group.
+`confirmed` also covers an unmet readiness condition. `<usage>` never arrived →
+`--tokens null` with `--tokens-note` saying why; never `0`, never an estimate.
+A failed write never blocks the gate.

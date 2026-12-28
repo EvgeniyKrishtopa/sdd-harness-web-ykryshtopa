@@ -11,8 +11,14 @@ comes in through `debug-loop`.
 
 It runs after `code-review` and `harness-review` on purpose: their fixes are
 new commits, and the replay must see the code that is about to be pushed.
-Before anything else, note `pre_replay=$(git rev-parse HEAD)` — item 6 of
-"The replay" reviews only what this step itself committed.
+
+`<skill folder>` below is the folder above the one you read this file from;
+write its full path, without `..`. Before anything else, remember where this
+step began; item 6 of "The replay" reviews only what the step itself commits:
+
+```bash
+node "<skill folder>/scripts/harness.mjs" mark --name pre-replay
+```
 
 ## Settings it reads
 
@@ -27,20 +33,16 @@ the script below.
 
 - **This change's scenarios** — an ordinary run. Only scenarios tagged
   `@<change-slug>` (`web-qa` sets the tag when recording,
-  `skills/web-qa/references/recording-rules.md` rule 5).
+  `../../web-qa/references/recording-rules.md` rule 5).
 - **Affected scenarios** — the change's last run: after it, `tasks.md` has
   no unchecked task left, and the next stop is the merge into `main`. This
   change's scenarios plus every older one whose pages the change touched.
   Pick them with the plugin's script, over the **whole change's** diff, not
-  this run's — earlier runs could have touched an old flow too
-  (`<this file's folder>`: the folder you read this file from, as a full
-  path):
+  this run's: earlier runs could have touched an old flow too. `<base>` is the
+  commit before `..` in the range `harness.mjs task-base` printed
+  (`SKILL.md` §2 step 1), `<framework>` comes from the manifest:
   ```bash
-  main=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null \
-    || git ls-remote --symref origin HEAD | awk '/^ref:/{sub("refs/heads/","",$2); print "origin/"$2; exit}')
-  node "<this file's folder>/../scripts/affected-scenarios.mjs" \
-    --base "$(git merge-base "$main" HEAD)" --dir "<dir>" --change "<change-slug>" \
-    --framework "$(jq -r '.framework // empty' .claude/harness.json)"
+  node "<skill folder>/scripts/affected-scenarios.mjs" --base <base> --dir '<dir>' --change '<change-slug>' --framework '<framework>'
   ```
   It prints `{scope, scopeReason, trigger, files}`. `scope` `affected` →
   run `files`. `scope` `full` → run the whole `<dir>`; the report names
@@ -78,13 +80,9 @@ change.
    `no scenarios for this change`. Never on the last run.
 4. Every path in the diff ends in `.md` → `docs only`. The diff is the
    run's own, `git diff --name-only <parent>..HEAD`, except on the last run:
-   there it is the whole change's, from the same `merge-base` the script
-   above uses — earlier runs' code still needs the affected set, and the
-   last run is the only one that checks it. Do **not** use step 1's
-   `trivialDiffPaths`: it holds `*.css`, `*.svg` and `public/**`, and a
-   style change breaks flows (a button under a transparent layer,
-   `display: none`). No line-count threshold either: one line in a
-   component can break a flow.
+   there it is the whole change's, the range `task-base` printed. Do **not**
+   use step 1's `trivialDiffPaths`: it holds `*.css`, `*.svg` and `public/**`,
+   and a style change breaks flows. No line-count threshold either.
 5. `web-qa` ran in this run with verdict `clean`, and every path in
    `git diff --name-only <the group commit web-qa's pass went into>..HEAD`
    ends in `.md` (or there is none) → `replayed by web-qa`. Only `clean`:
@@ -149,35 +147,28 @@ push.
    group is already committed, so there is no task line for a `blocked`
    marker. Do not push; report each attempt's hypothesis.
 6. **Green after `debug-loop` fixes** → nobody has reviewed those commits:
-   step 2's `code-review` ran before them. Run `code-review` again on
-   `git diff $pre_replay..HEAD` only, and handle its findings as in step 2.
+   step 2's `code-review` ran before them. Run
+   `sdd-harness-web-ykryshtopa:code-review` again on the range this prints, and
+   handle its findings as in step 2:
+   ```bash
+   node "<skill folder>/scripts/harness.mjs" marked --name pre-replay
+   ```
    If that fixes something in a new commit, replay once more (0 tokens);
    red → report-only, no push, no second round of `debug-loop`. Green →
    push. Green on the first replay → no commits, no second `code-review`.
 
 ## The log line
 
-One line per step 3a, written once its outcome is final:
+One line per step 3a, written once its outcome is final. The three usual ones:
 
 ```bash
-mkdir -p .claude/harness-log
-printf '%s\n' "$(jq -nc --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  --arg change "<change-slug>" --arg group "<group-number-or-range>" \
-  --arg verdict "<clean|confirmed|skipped>" --arg skipReason "<reason, or empty>" \
-  --argjson durationMs <ms> --argjson tokensTotal <0, or null after debug-loop> \
-  --arg tokensNote "<empty, or why tokensTotal is null>" \
-  --argjson fixIterations <n> --argjson escalatedToHuman <true|false> \
-  --arg scope "<change|affected|full, empty when skipped>" \
-  --arg scopeReason "<only for full>" --argjson scenarios <files run, 0 when skipped> \
-  --arg failureKind "<app|environment, only for confirmed>" \
-  '{ts:$ts,change:$change,group:$group,gate:"e2e-replay",verdict:$verdict,skipReason:$skipReason,durationMs:$durationMs,tokensTotal:$tokensTotal,tokensNote:$tokensNote,model:"",reviewConfidence:"",fixIterations:$fixIterations,escalatedToHuman:$escalatedToHuman,scope:$scope,scopeReason:$scopeReason,scenarios:$scenarios,failureKind:$failureKind}')" \
-  >> ".claude/harness-log/$(git branch --show-current | sed "s#/#--#g").jsonl"
+node "<skill folder>/scripts/harness.mjs" log --change '<change-slug>' --group '<groups>' --gate e2e-replay --verdict skipped --skip-reason '<reason>'
+node "<skill folder>/scripts/harness.mjs" log --change '<change-slug>' --group '<groups>' --gate e2e-replay --verdict clean --tokens 0 --since-mark pre-replay --scope change --scenarios <files run>
+node "<skill folder>/scripts/harness.mjs" log --change '<change-slug>' --group '<groups>' --gate e2e-replay --verdict confirmed --tokens null --tokens-note 'debug-loop ran in this session' --since-mark pre-replay --scope affected --scenarios <files run> --failure-kind app --fix-iterations <n>
 ```
 
-`verdict` `confirmed` whenever a failure was found along the way, even if
-`debug-loop` fixed it — the same rule as `web-qa`. `tokensTotal` is `0` when
-`debug-loop` never ran: the replay is a shell command, and 0 is the truth.
-After `debug-loop` it is `null` with a `tokensNote`; never `0`, which
-`harness-stats` reads as a free run. `fixIterations` is `debug-loop`'s
-attempt count, `escalatedToHuman` `true` only when it ran out. A failed log
-write never blocks the step.
+`--scope` is `change`, `affected` or `full`; `full` also takes
+`--scope-reason`. `confirmed` whenever a failure was found along the way, even
+if `debug-loop` fixed it. Tokens are `0` when `debug-loop` never ran, since a
+replay is a shell command, and `null` with a note after it. Add `--escalated`
+when it ran out of attempts.

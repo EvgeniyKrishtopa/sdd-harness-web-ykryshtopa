@@ -20,8 +20,7 @@ That edit is committed as a small standalone commit
 own checkbox flips are committed, never left as a bare uncommitted
 working-tree diff. Leaving it uncommitted would undercut the entire point of
 this marker: a reason for stopping that survives only in an uncommitted diff
-is exactly as fragile as one that survives only in chat, the failure #U3
-already fixed for `PROGRESS.md`.
+is as fragile as one that survives only in chat.
 
 The same commit adds or updates the task's entry in `docs/deferred.md` and
 the ` <!-- deferred: docs/deferred.md -->` pointer on the task line

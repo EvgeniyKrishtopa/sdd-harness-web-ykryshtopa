@@ -1,56 +1,33 @@
-# Step 8b — proving the toolchain actually runs
+# Proving the toolchain actually runs (Steps 3 and 8b)
 
-## Why this step exists at all
+## Why, and when
 
-Everything up to Step 8 has *detected* a toolchain. Nothing has *run* it.
-Those script names are not decoration: Step 3 already wrote them into
-`.husky/pre-commit`, and this plugin's `Stop` hook builds
-`<runCmd> <scripts.typecheck>` straight out of the manifest. If a project
-calls its script `type-check`, `tsc`, or `types` — all more common than
-`typecheck` — then `pre-commit` fails on every single commit with "script not
-found", and the `Stop` hook reports the package manager's complaint as if it
-were a type error. Neither failure surfaces during setup. Both surface on the
-first real task group, by which point the cause is three steps back.
+Detection finds script names; it doesn't run them. The names go into
+`.husky/pre-commit` and the manifest, so a project whose script is called
+`type-check` rather than `typecheck` would get a hook that fails on every
+commit with "script not found".
 
-Step 3 and Step 8 both already say "don't invent script names, ask the user."
-That instruction was in 0.1.0 too, and the bug shipped anyway. An instruction
-to be careful is not a check. This step is the check: four commands, once in
-a repository's lifetime.
+So checks 1-3 run at the start of Step 3, before any package or hook is
+installed, on the names Step 1 detected (upgrade mode: the names in the
+manifest). A failure then leaves the repository as it was. Section 5 runs at
+Step 8b, when everything is in place.
 
-Run it in both first-install and upgrade mode, on a clean tree (if the tree
-is dirty, say so and ask the user to commit or stash first — a lint failure
-from the user's own uncommitted work would be blamed on the harness).
+Both modes need a clean tree (dirty → say so and ask the user to commit or
+stash first).
 
 ## 1. The keys exist
 
-For each of `scripts.typecheck`, `scripts.lint`, and `scripts.testCoverage`,
-confirm the name in the manifest is a real key in `package.json` — plus
-the integration script when the manifest names one (`tests.integration.script`,
-or the pre-0.11.0 `scripts.testIntegration`), since it is optional and most
-manifests won't (`references/manifest-schema.md`). The loop skips a key that
-isn't there rather than reporting it missing. `lint` and `testCoverage` must
-be there; `typecheck` may be absent only when the project has no
-`tsconfig.json`:
+Each name for `typecheck`, `lint` and `testCoverage`, and the integration
+script when there is one, must be a real key in `package.json`
+(`jq -r '.scripts | keys[]' package.json` lists them). `lint` and
+`testCoverage` must be there; `typecheck` may be absent only when the project
+has no `tsconfig.json`.
 
-```bash
-for key in typecheck lint testCoverage; do
-  name="$(jq -r --arg k "$key" '.scripts[$k] // empty' .claude/harness.json)"
-  [ -n "$name" ] || continue
-  jq -e --arg n "$name" '.scripts[$n]' package.json >/dev/null \
-    || echo "MISSING: harness.json scripts.$key = \"$name\" is not in package.json"
-done
-name="$(jq -r '.tests.integration.script // .scripts.testIntegration // empty' .claude/harness.json)"
-[ -z "$name" ] || jq -e --arg n "$name" '.scripts[$n]' package.json >/dev/null \
-  || echo "MISSING: harness.json integration script \"$name\" is not in package.json"
-```
-
-Anything missing: stop and ask the user which script actually does that job
-(offer the closest matches from `jq -r '.scripts | keys[]' package.json`). If
-they name one, correct **both** `.claude/harness.json` and the `.husky/` hook
-that embeds it — the two hold the same name in two places, and fixing one
-leaves the other broken. If the project genuinely has no such script, that is
-a real gap in the project, not something to paper over with a guess: say so
-and stop.
+Anything missing: stop and ask the user which script actually does that job,
+offering the closest matches. They name one → go on with that name; in
+upgrade mode correct **both** `.claude/harness.json` and the `.husky/` hook
+that embeds it. If the project genuinely has no such script, that is a real
+gap in the project, not something to paper over with a guess: say so and stop.
 
 ## 2. Typecheck and lint pass
 
@@ -109,21 +86,19 @@ automatically at all.
 
 ## 4. Any of the three not satisfied → stop the whole run
 
-Name what didn't match, and leave `harnessVersion` and
-`toolchainVerifiedAt` unwritten. The repository isn't configured, so nothing
-should claim it is: an unwritten version means the next run comes back
-through Step 0's upgrade branch rather than skipping as already-current.
+Name what didn't match and stop. Nothing has been installed yet, and
+`harnessVersion` and `toolchainVerifiedAt` stay as they were, so the next run
+starts here again instead of skipping as already current.
 
-Say one more thing before stopping, if the run stopped at item 1 with no
-correct script name to substitute: `.claude/harness.json` still holds the
-name that doesn't resolve, and this plugin's `Stop` hook reads
-`scripts.typecheck` from it on every turn regardless of whether the repo was
-ever verified. Until the user adds the script or corrects the manifest by
-hand, that hook will keep reporting a "script not found" as though it were a
-type error. The user needs to know that, because stopping here doesn't undo
-it.
+## 5. Step 8b: once more, then write both remaining manifest keys
 
-## 5. All three satisfied → write both remaining manifest keys
+Setup has added packages and files since the first run, and the project's
+linter or test runner may read them. Run lint and the coverage script again.
+A failure now comes from this setup, not from the project: name the file it
+points at, fix it (usually an ignore line for a file this run wrote), and run
+both again. Still failing → stop, and leave both keys unwritten.
+
+Both pass → write:
 
 ```json
 { "harnessVersion": "<plugin version from Step 0>", "toolchainVerifiedAt": "2026-08-01T12:00:00Z" }

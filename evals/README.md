@@ -17,7 +17,7 @@ didn't. That blind spot is what this directory is for.
 It is run by hand, by the maintainer, at three moments: after editing any
 skill description, before accepting a cheaper model, and when a fixed
 harness-level defect is turned into a permanent case. It is not wired into
-any commit hook and not wired into CI.
+any commit hook and not wired into CI, since every run costs money.
 
 ## Layout
 

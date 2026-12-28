@@ -22,8 +22,7 @@ depends on, each of which fails *silently* rather than loudly when absent:
 
 Raising this number is a release decision, not a detail: it goes up only when
 the plugin actually starts depending on newer behaviour. The same literal
-appears in three files — this one, `hooks/hooks.json`'s `SessionStart`
-command, and the README's Requirements section — and
+appears in three files — this one, `../../../hooks/session-start.sh`, and the README's Requirements section — and
 `tests/smoke-json-schema.sh` compares all three, so they cannot drift apart.
 
 ## Reading the running version
@@ -72,9 +71,9 @@ a later run and to the user, exactly like a check that passed.
 
 `init-harness` runs once per repository; the version can change under it any
 day after that, and a repo configured months ago never re-checks. So
-`hooks/hooks.json`'s `SessionStart` command runs the same comparison at every
-session start and prints a two-line warning above the git banner when the
-running version is below the floor.
+`../../../hooks/session-start.sh` runs the same comparison at every session
+start and prints a two-line warning when the running version is below the
+floor.
 
 That hook is deliberately **quieter** than outcome 3 above: when the version
 can't be read it prints nothing at all. A warning a user sees every single

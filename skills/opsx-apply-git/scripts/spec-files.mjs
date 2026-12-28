@@ -58,6 +58,8 @@ const { values, positionals } = parse();
 const { change } = values;
 if (!/^[a-z0-9][a-z0-9-]*$/.test(change ?? '')) stop(2, '--change <slug> is required, in kebab-case');
 const dir = `openspec/changes/${change}`;
+// `save` commits without a question, so only a spec branch of this change is taken.
+const SPEC_BRANCH = new RegExp(`^chore/spec-${change}(--\\d+)?$`);
 const stateFile = git(['rev-parse', '--git-path', `harness-spec-${change}.json`]);
 
 function readState() {
@@ -115,7 +117,7 @@ function putFolder(tree) {
 
 function take() {
   const { branch } = values;
-  if (!branch) stop(2, '--branch <spec branch> is required');
+  if (!SPEC_BRANCH.test(branch ?? '')) stop(2, `--branch must be chore/spec-${change}, or chore/spec-${change}--2 and so on`);
   if (existsSync(stateFile)) stop(1, `the spec of ${change} is already taken, run save or drop first`);
   if (git(['branch', '--show-current']) === branch) stop(1, `${branch} is checked out, switch to the parent first`);
   if (git(['status', '--porcelain', '--untracked-files=all', '--', dir])) stop(1, `${dir} has uncommitted edits`);
@@ -132,6 +134,7 @@ function save() {
   const { message } = values;
   if (!message) stop(2, "--message '<commit message>' is required");
   const state = readState();
+  if (!SPEC_BRANCH.test(state.branch)) stop(1, `${state.branch} is not a spec branch of ${change}`);
   if (folderInHead() !== state.head) stop(1, `a commit on this branch changed ${dir}, take it out: the code PR carries no spec file`);
   if (!run(['diff', '--cached', '--quiet', '--', dir]).ok) stop(1, `${dir} is staged, unstage it: git restore --staged -- ${dir}`);
   const tree = treeWithFolder(state.base);

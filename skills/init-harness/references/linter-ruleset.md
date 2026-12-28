@@ -1,7 +1,7 @@
 # Linter ruleset check
 
 Read this from `init-harness` Step 8b (first-time install and upgrade mode
-alike) and from `agents/harness-reviewer.md`'s stack-manifest-drift check.
+alike) and from `../../../agents/harness-reviewer.md`'s stack-manifest-drift check.
 Both read this same list — it is not duplicated in either place, so a rule
 set added or dropped here changes what both report without a second edit.
 

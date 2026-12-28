@@ -33,7 +33,7 @@ mkdir -p "$(dirname "$record")"
 The same failure resurfacing weeks later, usually under a *different* change,
 is the case this record exists for. Per-change paths do not collide on their
 own, so look across all of them — including archived changes, which is where
-`opsx-apply-git`'s `references/archive-run.md` moves a finished change's
+`../../opsx-apply-git/references/finish-change.md` moves a finished change's
 directory:
 
 ```bash
@@ -147,6 +147,11 @@ missing was the *content*, and content does not fit in one JSON line — that
 is the whole division of labour here. No field is added to the log for it.
 
 ## Committing it
+
+The change's spec PR is still open → nothing under `openspec/changes/` is
+committed on the code branch, this record included: `opsx-apply-git`'s
+`../../opsx-apply-git/references/parent-branch.md`, "A run with the spec taken from its branch",
+saves it on the spec branch instead. Otherwise:
 
 A record under `openspec/changes/<change>/_debug/` is committed on its own,
 never folded into the fix's commit — the same separation this skill's "three

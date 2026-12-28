@@ -1,61 +1,43 @@
 ---
 name: opsx-propose-review
-description: Proposes a new OpenSpec change, generating all artifacts (proposal, design, specs, tasks) in one step, wrapped with the architecture-review and spec-review gates. Use when starting a new feature or change proposal.
+description: Proposes a new OpenSpec change — writes proposal, specs, design and tasks, clears up ambiguities, runs the architecture and spec reviews and opens the spec PR. Use when starting a new feature or change proposal.
 effort: high
 ---
 
-Propose a new OpenSpec change and run it through Gates 1-2 before declaring
+Propose a new OpenSpec change and run it through Gates 1 and 2 before declaring
 it ready to implement.
 
 ## Steps
 
-0. **Project-level WIP check (deterministic, 0 tokens), before proposing
-   anything.** `opsx-apply-git` already enforces WIP=1 *within* a single run
-   ("one run per invocation... do not start the next run in the same
-   session"); nothing enforced it across separate `opsx-propose-review`
-   invocations. Both failure modes this guards against — overreach (several
-   changes started, none finished) and under-finish (code scattered
-   everywhere, green nowhere) — happen at exactly this gap.
-
-   First check whether `openspec/` exists at all (`test -d openspec/`, 0
-   tokens, no command invoked) — if it doesn't, there's nothing to check
-   yet; skip straight to step 1, which stops and tells the user to run
-   `init-harness` first. Only once it exists, run
+0. **What is still open (0 tokens), before proposing anything.** No
+   `openspec/` folder → step 1. Otherwise run
    `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/changes.mjs" list`.
-   Its `Changes:` are proposed but not yet archived; the areas below them are
-   for step 3.
-   A spec still in review is not in the working tree: an open
-   `chore/spec-<change>` PR (`gh pr list`, unless `forge` is `"other"`)
-   counts as one too:
-   - **None found** → continue silently to step 1. Asking on every clean
-     proposal would just be noise.
-   - **The command itself errors** (not "no changes" — a real failure) →
-     surface the error to the user and stop; don't guess which case it was.
-   - **One or more found** → name the change(s) and ask via
-     `AskUserQuestion`, offering three options — none of them a hard block:
-     1. **Continue the existing change** — stop this flow here and point the
-        user at `opsx-apply-git` for it instead. Its `design-brief.md`
-        starts with `Mockup: waiting` → it has no spec PR yet: point them at
-        `ui-plan` with the finished mockup's link.
-     2. **Pause it explicitly, with a reason** — add a line for it under
-        `PROGRESS.md`'s `## Paused changes` section with the script, never
-        by hand (it creates the section if needed;
-        `${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/progress-template.md`):
-        `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/progress.mjs" pause --change '<slug>' --reason '<one line>'`,
-        on one line. That makes it visible to anyone reading the file. This
-        is a *different* change than whatever `PROGRESS.md`'s own
-        `Current change`/`Status` sections describe — never write it into
-        the `Blocked:` line there, which is `opsx-apply-git`'s and scoped to
-        a task-level `<!-- blocked: ... -->` marker (#U4) inside the
-        *active* change, not a whole other change being set aside.
-        `opsx-apply-git` removes this change's own line from
-        `## Paused changes` the next time it resumes work on it (§4 step
-        7 / §5 step 5) — this skill only ever appends. Then continue to
-        step 1 for the new change.
-     3. **Start the new one anyway, in parallel** — continue to step 1
-        without pausing the existing change. A deliberate choice the user is
-        allowed to make; the point of this check is to make it a choice, not
-        to forbid it.
+   It names the changes that aren't archived, with their ticked tasks, and the
+   areas step 3 needs. It fails → show the error and stop. A spec still in
+   review isn't in the working tree: an open `chore/spec-<change>` PR
+   (`gh pr list`, unless `forge` is `"other"`) counts as an open change too.
+
+   - **Finished ones**: every task is ticked. You are on that change's own
+     branch → its code isn't in main yet: say so, name `opsx-apply-git`, which
+     opens that PR, and ask whether to start from main anyway. On main → no
+     question: archive it now, as "Archive a finished change" in
+     `${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/references/finish-change.md`
+     says, but leave the commit to step 10, which puts it in this change's spec
+     PR. The new spec is then written against the up-to-date common description.
+   - **Unfinished ones** → name them and ask via `AskUserQuestion`; none of the
+     three is a hard block:
+     1. **Continue the existing change** → stop here and name `opsx-apply-git`.
+        Its `design-brief.md` starts with `Mockup: waiting` → name `ui-plan`
+        with the finished mockup's link instead.
+     2. **Pause it, with a reason** → on one line:
+        `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/progress.mjs" pause --change '<slug>' --reason '<one line>'`.
+        It adds a line under `## Paused changes` in `PROGRESS.md`, never to the
+        `Blocked:` line, which is about a task inside the active change.
+        `opsx-apply-git` removes it when it resumes that change (§4 step 7 /
+        §5 step 5). Then step 1.
+     3. **Start the new one in parallel** → step 1. The point of the question
+        is to make this a choice, not to forbid it.
+   - **None** → step 1, without a word.
 1. If `openspec/` doesn't exist yet in this repo, stop and tell the user to
    run `init-harness` first — it writes `openspec/config.yaml`, which step 3
    needs.
@@ -71,7 +53,7 @@ it ready to implement.
      button's label is not "the interface.")
 
    Any **yes** → **full route**: every step below runs as written. All three
-   **no** → **short route**: step 5 (`spec-clarify`) is skipped.
+   **no** → **short route**: step 4 (`spec-clarify`) is skipped.
 
    If `.claude/harness.json`'s `sizeRouting.enabled` is `false`, or the key
    is absent, skip this assessment and treat the change as full route — a
@@ -108,47 +90,45 @@ it ready to implement.
    separate decision (step 10 below), not a variant of the route. A user can
    override a misjudged verdict later by editing either file's first line
    directly — both are a starting point, not a verdict.
-4. Once `design.md` exists, invoke the **`architecture-review`** skill
-   (Gate 1) against it — it reads `.route` itself to decide how deep to go.
-5. **Short route only skips this step.** Once every document is written,
-   invoke the **`spec-clarify`** skill against the whole change —
-   it sweeps for ambiguous wording and resolves every finding with the user
-   (edit on the spot, or defer to `proposal.md`'s Open Questions with an
-   owner and due date) before the change reaches the next step. A change
-   with nothing ambiguous passes this silently.
-6. Check that the spec edits fit the common description:
-   `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/changes.mjs" check --change <change>`.
-   It writes nothing. A refusal names the reason → fix this change's
-   `specs/` and run it again; without this the mistake shows up only at
-   archiving, when the code is already merged. Then
-   invoke the **`spec-review`** skill (Gate 2) against the whole change —
-   this also classifies every `tasks.md` group as isolated/judgement-heavy;
-   it too reads `.route` itself for depth.
-7. If either gate raises a CONFIRMED finding, pause and let the user decide
-   whether to revise before declaring the change ready.
-8. Once the change is ready, invoke the **`test-plan`** skill against it —
-   one row per acceptance criterion, naming the test(s) that will close it
-   and the level. This runs on **both** routes: the route decides only where
-   the table lands (`test-plan.md` on full, a `## Test Plan` section of
-   `proposal.md` on short), never whether a plan exists. It must run here,
-   not on demand: `code-review`'s Gate 5 checks written tests against this
-   table, and a plan written after the tests exist is a transcript, not a
-   plan. Skip it only if the change already carries one — re-running
-   `test-plan` for a revised change is `opsx-update-review`'s job, not this
-   skill's.
-9. **Design system step.** Once the test plan is written, invoke the
-   **`ui-plan`** skill against the change, on both routes. With
+   The order of the next steps matters: each one may still change what the
+   later ones review, so nothing is reviewed twice.
+4. **Clear up ambiguities** (skipped on the short route only). Invoke the
+   **`spec-clarify`** skill against the whole change: it settles every
+   ambiguous spot with the user. Nothing ambiguous → it passes silently.
+5. **The interface plan.** Invoke the **`ui-plan`** skill, on both routes. With
    `designSystem.enabled` in `.claude/harness.json` and a change that touches
    the interface the step is mandatory: `ui-plan` runs `design-system` itself
    when `docs/design-system.md` is missing or stale, and
-   `openspec/changes/<change>/ui-plan.md` must exist before step 10. It
-   doesn't → stop, say what is missing, open no spec PR. Disabled, or no
-   user-facing surface → one line, and go on.
+   `openspec/changes/<change>/ui-plan.md` must exist before step 6. It
+   doesn't → stop, say what is missing. Disabled, or no user-facing surface →
+   one line, and go on.
 
    With Claude Design as the project's mockup tool `ui-plan` writes a brief
    and ends the turn. That is a wait, not a failure: when the user sends the
-   link, finish `ui-plan`, then go on to step 10.
-10. `specs/` was edited after step 6 → run its check again. Then read
+   link, finish `ui-plan`, then go on. The mockup shows a screen or a state the
+   documents don't have → add it to them now, before the reviews.
+6. **Gate 1.** Invoke the **`architecture-review`** skill against `design.md`;
+   it reads `.route` itself to decide how deep to go.
+7. **Gate 2.** First check that the spec edits fit the common description:
+   `node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/changes.mjs" check --change <change>`.
+   It writes nothing. A refusal names the reason → fix this change's `specs/`
+   and run it again; without this the mistake shows up only at archiving.
+   Then invoke the **`spec-review`** skill against the whole change; it also
+   classifies every group of `tasks.md`.
+
+   Either gate raised a CONFIRMED finding → pause and let the user decide
+   whether to revise. A revision that changes `design.md` goes through step 6
+   again.
+8. **The test plan.** Invoke the **`test-plan`** skill, on **both** routes: the
+   route decides only where the table lands (`test-plan.md` on full, a
+   `## Test Plan` section of `proposal.md` on short). It must run here:
+   `code-review` checks the written tests against this table, and a plan
+   written after the tests is a transcript. Skip it only if the change already
+   carries one.
+9. **New packages.** `proposal.md` has a `## New packages` table → print its
+   install commands for the user, each as `! <command>`. The agent never runs
+   them; the first run of `opsx-apply-git` waits until they are installed.
+10. `specs/` was edited after step 7 → run its check again. Then read
     `openspec/changes/<change>/.scaffold`'s first line for the report,
     then **open the spec PR** — read `references/spec-pr.md` and follow it.
     The order matters: that file leaves the working tree with the branch.

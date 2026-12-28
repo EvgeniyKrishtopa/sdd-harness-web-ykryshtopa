@@ -1,6 +1,6 @@
 # Manual regression checklist
 
-This plugin has no CI and no automated way to drive Claude Code itself, so
+The automated tests run on GitHub, but nothing drives Claude Code itself, so
 the review gates, the hook layer, and `init-harness` can only be verified
 by actually installing the plugin into a real repository and running it.
 That gap is exactly how three silent P0 bugs (#1 the missing `"hooks"`
@@ -65,10 +65,11 @@ The plugin must be tested against a repo it doesn't already live inside.
    `pnpm install` (next fixture) or `npm install` (nest fixture) — needs real
    registry access.
 5. Confirm the plugin's own hooks fire at all: open a session in the
-   fixture repo and check the `SessionStart` banner prints branch/status/
-   recent commits. If it doesn't print anything, stop — the hook layer
-   isn't loading and nothing below this line is meaningful yet (this is
-   exactly what #1 broke).
+   fixture repo and ask for a commit on `main` — the guard must ask first. It
+   doesn't → stop: the hook layer isn't loading and nothing below this line is
+   meaningful yet (this is exactly what #1 broke). In a repo that is set up,
+   the start of a session also prints `PROGRESS.md`'s status and next steps,
+   and no git status of its own.
 
 Record for this pass: fixture name, plugin commit/branch under test, date.
 
@@ -348,8 +349,8 @@ Signed in with `/login`, artifacts on:
    toy feature above.
 2. Confirm every group in `tasks.md` gets labeled `isolated` or
    `judgement-heavy` — inspect the file directly, don't take a verbal
-   summary's word for it (this is what #2's missing `Edit` tool silently
-   broke: the label never landed in the file).
+   summary's word for it. Since 0.18.0 the agent only proposes the label and
+   the session writes it.
 3. Introduce a requirement with no corresponding task, and one untestable
    requirement — confirm both get flagged.
 
@@ -616,8 +617,12 @@ Precondition (#35):
 1. Merge a run's PR via **squash merge** on the remote, then run the next
    `opsx-apply-git` continuation — confirm it recovers (recognizes the
    squashed commit as merged) instead of failing to find matching commits.
-2. Confirm a change's archive PR is only opened *after* its own run's PR
-   has actually merged, never before or in parallel.
+2. After the last run's PR is merged, run `opsx-apply-git` again: it checks the
+   whole change and opens one PR from the change's branch into `main`, with no
+   archive in it. Merge it and propose another change: its spec PR has the
+   archive of the first one as a separate first commit. Then leave two comments
+   on an open run's PR and run `opsx-apply-git`: it goes through both with you
+   and pushes the fixes to the same PR.
 3. Repeat the default-branch and detached-HEAD checks from section 2
    specifically through `opsx-apply-git`'s own git operations, not just the
    raw hook.
@@ -707,7 +712,6 @@ these are the step's own decisions:
     merged into `main` → no question. A parent squash-merged into `main` →
     no question either (known limit, `parent-branch.md`). Run it once with
     `origin/HEAD` unset (`git remote set-head origin -d`): same result.
-    A merged archive branch → it reports the change is archived and stops.
 24. Put a package with a known high vulnerability into the parent's
     lockfile, then run a group that changes only source files: the push
     fails, one line says the vulnerability is not related to this run, the
