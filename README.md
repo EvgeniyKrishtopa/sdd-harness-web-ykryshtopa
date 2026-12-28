@@ -1,5 +1,8 @@
 # sdd-harness-web-ykryshtopa
 
+[![tests](https://github.com/EvgeniyKrishtopa/sdd-harness-web-ykryshtopa/actions/workflows/tests.yml/badge.svg)](https://github.com/EvgeniyKrishtopa/sdd-harness-web-ykryshtopa/actions/workflows/tests.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A Claude Code plugin that puts a spec-driven review harness around a **web
 app or a Node server** (yarn/npm/pnpm). It detects your stack instead of
 assuming one. Checked on Next.js, Vite and Nest; other frameworks (Express,
@@ -11,8 +14,8 @@ What you get:
 
 - every change starts as a written spec, swept for ambiguity, reviewed, and
   given a test plan before any code is written;
-- code is written in task groups, one branch and one commit per group, one
-  PR per run, each PR carrying its own review trail;
+- code is written in task groups: one commit per group, one branch and one PR
+  per run, each PR carrying its own review trail;
 - automated reviews — architecture, spec, QA on the running app, code and test
   coverage, the harness itself — plus a security review that runs only when
   a diff looks risky;
@@ -31,7 +34,9 @@ What you get:
   still runs, but PRs are printed for you to open by hand.
 
 Two MCP servers ship with the plugin and start on their own: Playwright (for
-browser QA) and context7 (library docs). No API key needed.
+browser QA) and context7 (library docs). No API key needed. The browser itself
+you install once per machine:
+`npx -y @playwright/mcp@0.0.78 install-browser chromium`.
 
 ---
 
@@ -61,7 +66,7 @@ leaves everything else alone. What it does on each version is listed in
 `CHANGELOG.md` under **Upgrade**.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.17.0"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.18.0"`.
 
 ---
 
@@ -76,13 +81,15 @@ To stay on one release, point your marketplace entry at its tag:
   so they are actually read.
 - `CONTEXT.md` (glossary) and `PROGRESS.md` (where you left off). `PROGRESS.md`
   is local to your machine and gitignored.
-- Git hooks via Husky: `pre-commit` runs typecheck, lint and `lint-staged`; `pre-push` runs
+- Git hooks via Husky: `pre-commit` looks for secrets, then runs typecheck, lint and `lint-staged`; `pre-push` runs
   tests with coverage, integration tests if you have them, then a dependency
   audit — either the package manager's own command or
   `scripts/deps-audit.mjs` with an allowlist of known advisories, each with
   an expiry date. You choose once.
-- `permissions` in `.claude/settings.json` (secrets, destructive commands
-  and package installs are denied) and `.claudeignore`.
+- `permissions` in `.claude/settings.json` (secrets, destructive commands and
+  package installs are denied, throwing work away asks) and `.claudeignore`.
+  Rules for the plugin's own scripts go to `.claude/settings.local.json`,
+  which is gitignored: they hold this machine's path.
 - Optional test layers, offered only when it finds the sign for them (see
   [Test layers](#test-layers)).
 
@@ -103,13 +110,16 @@ sentence or two, right after the command:
 ```
 
 It asks about anything important the draft leaves open, sizes the change
-(`short` or `full` route), drafts the artifacts, then runs the architecture
-review, the ambiguity sweep (full route), the spec review and the test plan.
+(`short` or `full` route), drafts the artifacts, clears up ambiguities (full
+route), then runs the architecture review, the spec review and the test plan.
 You end with every ambiguity resolved or deferred with an owner, and every
 acceptance criterion mapped to a planned test. With `designSystem.enabled`, a
 change that touches the UI also gets a UI plan, and the design record behind
-it if there is none yet; without them the spec doesn't go out. The spec then goes out in its
-own PR, the code in another. The code doesn't wait for the spec's merge, and
+it if there is none yet, before those reviews; without them the spec doesn't
+go out. New packages the change needs are listed with their install commands,
+so you can install them before the code starts. The spec then goes out in its
+own PR, the code in another. If the previous change is finished, its archive
+goes out in the same spec PR. The code doesn't wait for the spec's merge, and
 its PR never lists the spec's files, only ticks in `tasks.md` once the spec is
 merged. To change something later, even after it is built, run
 `/opsx-update-review`: again one PR for the spec and one for the code.
@@ -119,8 +129,8 @@ boundary (and `scaffold.enabled`). It turns the approved design into typed
 stub files, confirms the file map with you, and has it reviewed.
 
 **3. `/opsx-apply-git`** — implement the next run: either a batch of
-`isolated` groups on its own, or one `judgement-heavy` group with you in the
-loop. Each group gets its own branch and commit. Before writing code against
+up to five `isolated` groups on its own, or one `judgement-heavy` group with you
+in the loop. A run gets its own branch, a group its own commit. Before writing code against
 a library API it checks the docs through context7. Decisions worth keeping
 are written to `docs/decisions/`.
 
@@ -137,8 +147,9 @@ branch it checks the parent branch:
 app (`web-qa`: a real browser if the UI changed, live requests to your local
 server if an API endpoint did), then code review with test coverage, then
 the harness review. The security review joins only when a free check finds
-risk signals (auth, payments, migrations, secrets, endpoints, CI files…); documents and
-tests alone don't trigger it. In a run with you in the loop, each doubtful
+risk signals (auth, payments, migrations, secrets, endpoints, CI files…), in the
+lines a change adds and in those it removes; documents and tests alone don't
+trigger it. In a run with you in the loop, each doubtful
 finding comes to you as its own question: Fix, or Keep as is. A QA
 failure or a confirmed finding you want fixed goes through `debug-loop`,
 which stops after `maxFixAttempts` and hands it to you.
@@ -147,14 +158,18 @@ If the push fails only on the dependency audit and the run didn't touch
 `package.json` or the lockfile, it says so and suggests fixing it on a
 separate branch off `main`.
 
-**5. You merge the PR.** Its body has *What changed and why* and a
+**5. You merge the PR.** Left comments on it? Run `/opsx-apply-git` before
+merging: it goes through them with you, fixes what you agree to and pushes to
+the same PR. Its body has *What changed and why* and a
 *Review trail*: every check's verdict or skip reason, confirmed findings,
 deferred questions. The harness log (`.claude/harness-log/`) is committed
 with it.
 
-**6. Run `/opsx-apply-git` again** after the merge. It takes the next groups.
-When none are left, it archives the change and updates the common description
-in `openspec/specs/`, in a PR of its own.
+**6. Run `/opsx-apply-git` again** after the merge, in a new session. It takes
+the next groups. When none are left, it checks the whole change once more and
+opens the last PR, from the change's branch into `main`. The archive, with the
+update of the common description in `openspec/specs/`, goes out in the next
+change's spec PR, or earlier if you ask for it.
 
 **Small tasks without a spec** — a dependency bump, a config tweak, a
 one-file fix: ask `opsx-apply-git` for a chore run. Branch `chore/<slug>`
@@ -192,14 +207,20 @@ only at the branch's changes.
 
 | When | What |
 | --- | --- |
-| every session start | git status, recent commits, `PROGRESS.md`'s status and next steps |
-| `git commit` | `pre-commit`: typecheck + lint. The plugin's guard asks before a commit on `main`, a secret-shaped or very large diff, or one that skips hooks |
-| `git push` | `pre-push`: tests with coverage → integration tests → dependency audit. The guard asks before a force-push or a push that skips hooks |
-| end of a turn | typecheck, so the session doesn't stop on broken types |
+| every session start | `PROGRESS.md`'s status and next steps; a warning when Claude Code or the project's setup is older than the plugin needs |
+| `git commit` | `pre-commit`: secret scan, typecheck, lint. The plugin's guard asks before a commit on `main`, a secret-shaped or very large diff, or one that skips hooks |
+| `git push` | `pre-push`: tests with coverage → integration tests → dependency audit. The guard asks before a push to `main`, a force-push, a push that deletes a branch or skips hooks |
+| `gh`, `npx` | the guard asks before a PR is merged or a branch changed through `gh`, and before `npx` downloads a package the project doesn't have |
+| a review agent's command | only reading ones run |
+| end of a turn | typecheck, when this session changed typed files in a project that is set up |
 | reading files | `.claudeignore` is enforced |
 
-`permissions.deny` is what actually blocks secrets and dangerous commands;
-`.claudeignore` only keeps noise (build output, lockfiles) out of reads.
+`permissions.deny` refuses the usual ways to read a secret, install a package or
+run a dangerous command. It compares the text of a command, so it is a guard
+against mistakes, **not a security boundary**: a command written another way can
+get past it. For a real boundary turn on Claude Code's `/sandbox`, which limits
+files and network in the operating system. `.claudeignore` only keeps noise
+(build output, lockfiles) out of reads.
 
 ### Test layers
 
@@ -216,7 +237,8 @@ one when it sees a local service or `@playwright/test`, and writes the
 - **An environment check** runs first, so a stopped service is reported as
   an environment problem, not chased in the code.
 
-The plugin never writes CI files; at most it prints a job template.
+The plugin never writes CI files into your project; at most it prints a job
+template.
 
 ---
 
@@ -235,7 +257,8 @@ The plugin never writes CI files; at most it prints a job template.
 - **`maxFixAttempts`** — how many tries `debug-loop` gets before asking you
   (default 2).
 - **`trivialDiffThreshold` / `trivialDiffPaths`** — tiny diffs in these paths
-  skip the code review. Scripts and HTML never do.
+  skip the code review. Scripts, HTML, `.claude/`, `CLAUDE.md` and the server
+  rules in `public/` never do.
 - **`makerChecker.enabled`** — a separate agent writes each group's tests
   before the code exists, and the code may not edit them. Off by default.
 - **`scaffold.enabled`** — the stub-file step.
@@ -262,7 +285,7 @@ Full schema: `skills/init-harness/references/manifest-schema.md`.
 | `opsx-propose-review` | Propose a change with all its reviews and the test plan |
 | `opsx-update-review` | Revise a change's plan and re-run what the revision touched |
 | `opsx-scaffold` | Turn the approved design into stub files |
-| `opsx-apply-git` | Implement the next run, open its PR, archive at the end; chore runs |
+| `opsx-apply-git` | Implement the next run, open its PR, handle comments on it, open the last PR into `main`; chore runs |
 | `architecture-review` | Boundaries and coupling in `design.md`, against past decisions |
 | `spec-clarify` | Find wording two engineers would read two ways |
 | `spec-review` | Consistency, the readiness checklist, isolated vs judgement-heavy groups |
@@ -276,12 +299,10 @@ Full schema: `skills/init-harness/references/manifest-schema.md`.
 | `dead-code-report` | Unused files, exports and dependencies, sorted by confidence; deletes nothing |
 | `security-audit` | Deep security audit of the project, a path or the branch; only when you ask, changes nothing |
 
-The skills call ten agents (`agents/`). Eight have no
-tool for editing files; six of them do have a shell, for reading only
-(`api-tester` also sends requests to localhost), and that limit is an
-instruction, not a lock. `spec-reviewer` only adds the
-isolated/judgement-heavy marker to `tasks.md`, and `test-author` writes only tests, and only with
-`makerChecker` on. The three
+The skills call ten agents (`agents/`). Nine have no tool for editing files.
+Six of those have a shell, and a hook refuses every command that isn't on the
+list of reading ones (`api-tester` may also send requests to localhost).
+`test-author` writes only tests, and only with `makerChecker` on. The three
 that read code look up library behaviour in context7 themselves and mark
 a claim they couldn't confirm.
 
@@ -299,8 +320,9 @@ disable Playwright via `/mcp`.
 ## Design principle
 
 **AI review is a sensor, not a verdict — the human owns the merge.** Reviews
-stop the run only on a confirmed finding; doubtful ones never block on their
-own. QA on the running app and the harness review are must-pass. Every reviewer also
+stop the run only on a confirmed finding. With you in the loop every doubtful
+one comes to you as a question; a batch working on its own only writes them
+into the PR. QA on the running app and the harness review are must-pass. Every reviewer also
 says how confident it is in the review as a whole (`reviewConfidence`).
 
 ---
@@ -320,7 +342,8 @@ install sees a change only when it goes up.
 
 1. Bump `version` in `.claude-plugin/plugin.json`.
 2. Add `## <version>` to `CHANGELOG.md`.
-3. Run every test: `for t in tests/*.sh; do bash "$t" || break; done`.
+3. Run every test: `for t in tests/*.sh; do bash "$t" || echo "FAILED: $t"; done`.
+   GitHub runs the same on every PR, on Linux and macOS.
 4. After the release is merged into `main`: `claude plugin tag --push`.
 
 ### The eval set
@@ -338,3 +361,9 @@ Once a month, skip one review or move it to a cheaper
 model for a while, and compare `harness-stats` before and after. No real
 difference → trim it for good and record the decision. A cheaper model
 first has to pass the eval set.
+
+---
+
+## License
+
+[MIT](LICENSE).

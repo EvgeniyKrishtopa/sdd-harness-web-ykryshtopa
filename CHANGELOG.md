@@ -9,6 +9,88 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.18.0
+
+Fixes from a full check of 0.17.0: mistakes, security, the process and how
+much context the plugin takes.
+
+**Reviews see everything they should**
+
+- On a change's last run the QA and the harness review cover the whole change.
+  They used to look only at the last run's code, since the earlier ones were
+  already merged into the change's branch.
+- After the last run there is one more PR, from the change's branch into
+  `main`, opened after a check of the whole change. Nothing did that before.
+- The security review also reads removed lines: a guard, a check or a rate
+  limit taken out of the code went unnoticed.
+- A small edit to `.claude/`, `CLAUDE.md`, `AGENTS.md`, `.well-known/`,
+  `public/_headers` and the like, or to an SVG with a script, is always
+  reviewed.
+- Comments on a PR: run `opsx-apply-git` while it is open. It goes through
+  them with you and pushes the fixes to the same PR.
+- Doubtful findings follow one rule everywhere: a question when you are in the
+  run, a line in the PR when a batch works on its own.
+
+**Security**
+
+- The guard on `main` sees through wrappers such as `timeout` and `env`, full
+  paths and hooks switched off in an earlier part of the command. It also asks
+  before a merge or a branch change through `gh`, before a push that deletes a
+  branch, and before `npx` downloads a package the project doesn't have.
+- Review agents can only read: a hook refuses every other command. It was only
+  written in their instructions. `spec-reviewer` can't edit files any more.
+- The secret scan knows more key formats and also runs in `pre-commit`, so it
+  works without Claude Code too. It names files, never the values. A false
+  alarm: `secret-scan: allow` on that line.
+- More paths and commands are denied, and what throws work away asks first.
+  README says plainly that these rules aren't a security boundary, and names
+  `/sandbox`.
+
+**Fewer questions and stops**
+
+- Routine steps (the log, the free checks, the server, statistics) moved from
+  commands pasted into the instructions to one script, `harness.mjs`, which
+  one permission rule covers.
+- New packages are listed in the proposal with their install commands. An
+  autonomous batch used to stop halfway at the first one.
+- Ambiguities are settled and the UI plan is written before the reviews, so a
+  mockup with a new state no longer sends them round again.
+- A finished change is archived in the next change's spec PR, not in a PR of
+  its own.
+- An early stop is written to `PROGRESS.md`, and a second batch gets a branch
+  name of its own (`feature/export-g4-5`).
+
+**Less context**
+
+- `opsx-apply-git` is half as long, so it survives a session summary whole.
+  Before, its last third was lost.
+- Short descriptions of skills and agents. Four agents that get everything in
+  their task no longer load the project's documents (Claude Code 2.1.271+).
+- The start of a session shows only `PROGRESS.md` and version warnings; Claude
+  Code prints the git status itself.
+- The typecheck at the end of a turn runs only in a project that is set up,
+  and only when typed files changed since the last clean one.
+
+**Also fixed**
+
+- The browser that gets installed is the one the QA really uses. You install
+  it, once per machine.
+- Setup checks that typecheck, lint and tests pass before it adds the git
+  hooks; it used to block every commit in a project with old errors.
+- Dead paths in the instructions: a test now looks for them.
+- The plugin has a licence (MIT) and its tests run on GitHub.
+
+**Upgrade** — run `init-harness`. It adds the new permissions and offers to
+remove the old ones, writes the rules for the plugin's scripts to
+`.claude/settings.local.json`, adds the secret scan to `pre-commit`, and shows
+the new wording of `git-conventions.md` and `review-gates.md`, each as a diff.
+Run it again after every plugin update, since those rules hold the plugin's
+folder, which changes with its version; the start of a session reminds you.
+Install the browser once:
+`! npx -y @playwright/mcp@0.0.78 install-browser chromium`. A change in the
+middle of its work goes on as it is; finished but not archived ones are
+archived with your next proposal.
+
 ## 0.17.0
 
 - **Next.js and Vite are no longer required.** `init-harness` works for any
