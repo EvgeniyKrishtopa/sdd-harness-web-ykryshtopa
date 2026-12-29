@@ -9,6 +9,36 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.19.0
+
+A quick way for small changes: `/quick-change <what to do>`.
+
+- **From the request to a PR in one session, without a spec.** It compares the
+  request with past decisions, `openspec/specs/` and open changes, asks only
+  about what disagrees or reads two ways, then codes. It replaces the chore
+  run of `opsx-apply-git`, which ran nearly every check whatever the size.
+- **The checks follow the change.** A new command, `harness.mjs depth`, reads
+  the commits. *Light* (versions, tests, documents): the project's own checks,
+  GitHub, and the recorded scenarios the change touches, with no separate
+  review. *Standard* (code of the app, a major update): QA, code review and
+  every scenario. *Max* (architecture or risk): the security and architecture
+  review too, and a plan you approve before any code. The agent may go deeper
+  than the script, never shallower.
+- **A package update no longer replays every scenario** in a quick change: only
+  those whose pages use the package. `next`, `react`, a major update, and a
+  package no file imports still run them all. Next.js only, as before.
+- **It waits for GitHub** and fixes what the change broke there.
+- **A changed requirement doesn't go stale**: the edit to `openspec/specs/`
+  goes out in a second small PR.
+- On a change's last run, one that left the app alone (tests, documents, CI)
+  no longer replays every scenario outside Next.js.
+
+**Upgrade** — run `init-harness`. It adds permission to read the results on
+GitHub (`gh pr checks`, `gh run view`) and shows the new wording of
+`git-conventions.md` and `review-gates.md` as a diff. Until then `quick-change`
+works, with more questions. Asked for a chore run, `opsx-apply-git` hands over
+to `quick-change`.
+
 ## 0.18.0
 
 Fixes from a full check of 0.17.0: mistakes, security, the process and how

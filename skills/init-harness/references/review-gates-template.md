@@ -52,6 +52,18 @@ when a batch works on its own. Gates 3 and 6 differ by design (see below).
   it shows every finding with a suggested fix regardless of verdict —
   nothing is silently auto-applied.
 
+## Quick changes
+
+A small change without a spec (`quick-change`) runs only the checks its commits
+call for. A script decides the depth; the agent may go deeper, never shallower.
+
+- **light** — versions, tests, documents: typecheck, lint, tests, the checks on
+  GitHub and the recorded scenarios the change touches. No separate review.
+- **standard** — code of the app, a major update: Gates 3, 4, 5 and 6 as in
+  any run, and every recorded scenario.
+- **max** — a new module or package, sign-in, payments, the data schema,
+  endpoints, CI: the same, plus the deep review always.
+
 ## Definition of Done
 
 Three layers, in this order. "Done" means all three are green for the

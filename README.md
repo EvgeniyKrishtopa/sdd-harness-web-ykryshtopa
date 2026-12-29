@@ -66,7 +66,7 @@ leaves everything else alone. What it does on each version is listed in
 `CHANGELOG.md` under **Upgrade**.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.18.0"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.19.0"`.
 
 ---
 
@@ -171,11 +171,29 @@ opens the last PR, from the change's branch into `main`. The archive, with the
 update of the common description in `openspec/specs/`, goes out in the next
 change's spec PR, or earlier if you ask for it.
 
-**Small tasks without a spec** — a dependency bump, a config tweak, a
-one-file fix: ask `opsx-apply-git` for a chore run. Branch `chore/<slug>`
-off `main`, the same checks, the same PR. Installing a package stays your
-step: the agent stops and prints the exact command (`! npm install
-zod@4.1.0`).
+### Small changes, without a spec
+
+```
+/quick-change Update zod to 4.2
+/quick-change The "Send" button stays disabled after an error, fix it
+```
+
+One session, from the request to a PR into `main`. It first compares the
+request with your documents: past decisions, `openspec/specs/`, open changes.
+It asks only when they disagree with the request or the request reads two ways.
+After the code is written, a script decides from the commits how much is
+checked:
+
+| Depth | When | What runs |
+| --- | --- | --- |
+| light | versions (not major), tests, documents | typecheck, lint, tests, the checks on GitHub, the recorded scenarios the change touches |
+| standard | code of the app, a major update | that, QA on the running app, code review with test coverage, every recorded scenario |
+| max | architecture or risk: a new module or package, sign-in, payments, the data schema, endpoints, CI | that, and the security and architecture review always. You approve a short plan before any code |
+
+The agent may check more than the script says, never less. A change that
+alters a requirement gets a second PR that updates `openspec/specs/`.
+Installing a package stays your step: the agent stops and prints the exact
+command (`! npm install zod@4.2.0`).
 
 ### Security audit, when you ask for one
 
@@ -285,7 +303,8 @@ Full schema: `skills/init-harness/references/manifest-schema.md`.
 | `opsx-propose-review` | Propose a change with all its reviews and the test plan |
 | `opsx-update-review` | Revise a change's plan and re-run what the revision touched |
 | `opsx-scaffold` | Turn the approved design into stub files |
-| `opsx-apply-git` | Implement the next run, open its PR, handle comments on it, open the last PR into `main`; chore runs |
+| `opsx-apply-git` | Implement the next run, open its PR, handle comments on it, open the last PR into `main` |
+| `quick-change` | A small change without a spec, from the request to a PR, checked as deeply as it needs |
 | `architecture-review` | Boundaries and coupling in `design.md`, against past decisions |
 | `spec-clarify` | Find wording two engineers would read two ways |
 | `spec-review` | Consistency, the readiness checklist, isolated vs judgement-heavy groups |
@@ -348,7 +367,7 @@ install sees a change only when it goes up.
 
 ### The eval set
 
-`evals/` holds 29 routing cases — which skill must fire, which must stay
+`evals/` holds 31 routing cases — which skill must fire, which must stay
 silent — and cases grown from real defects. It is run by hand with
 `claude plugin eval`, which is in early access and enabled per
 organization. Run it after editing a skill description, before

@@ -116,7 +116,9 @@ test('a later change', { tag: ['@add-thing-v2'] }, async () => {});"
 }
 
 # FW is the manifest's `framework` the call passes; unset means Next.js.
-run() { (cd "$repo" && node "$SCRIPT" --base base --dir tests/web-qa-scenarios --change add-thing --framework "${FW-next}"); }
+# UPDATES=--package-updates is how a quick change calls it.
+UPDATES=""
+run() { (cd "$repo" && node "$SCRIPT" --base base --dir tests/web-qa-scenarios --change add-thing $UPDATES --framework "${FW-next}"); }
 
 # field <json> <scope|scopeReason|trigger|files>
 field() {
@@ -228,6 +230,79 @@ test('about', { tag: ['@old-change'] }, async () => {});"; commit empty-pages; r
   new_next_repo route-handler
   put lib/session.ts 'export const readSession = () => ({ user: null });'; commit session
   expect "a module only a route handler imports" full "route handler changed" "$ALL" "lib/session.ts -> app/api/session/route.ts"
+
+  echo "-- a small package update, as a quick change calls it (0.19.0) --"
+  # new_deps_repo <name> -- the project with packages in use.
+  new_deps_repo() {
+    new_next_repo "$1"
+    pkg '"zod": "4.1.0", "swiper": "11.1.0", "react": "19.1.0", "sharp": "0.34.1", "clsx": "2.1.0"' '"eslint": "9.1.0", "msw": "2.1.0"'
+    put package-lock.json '{ "name": "demo",
+  "version": "1.0.0",
+  "zod": "4.1.0" }'
+    put components/LoginForm.tsx 'import { z } from "zod"; import clsx from "clsx"; export function LoginForm() { return z; }'
+    put lib/guard.ts 'import clsx from "clsx"; export const guard = () => clsx();'
+    put styles/card.module.css '@import "swiper/css"; .card { padding: 1px; }'
+    put tests/utils/wrap.ts 'import { http } from "msw/node"; export const wrap = (c: unknown) => [c, http];'
+    put eslint.config.mjs 'import eslint from "eslint"; export default [eslint];'
+    commit deps; rebase_here
+  }
+  pkg() { put package.json "{ \"name\": \"demo\", \"version\": \"${VERSION:-1.0.0}\", \"dependencies\": { $1 }, \"devDependencies\": { $2 } }"; }
+  APP='"zod": "4.1.0", "swiper": "11.1.0", "react": "19.1.0", "sharp": "0.34.1", "clsx": "2.1.0"'
+  DEV='"eslint": "9.1.0", "msw": "2.1.0"'
+  UPDATES=--package-updates
+
+  new_deps_repo update-zod
+  pkg "${APP/4.1.0/4.2.0}" "$DEV"; put package-lock.json '{ "zod": "4.2.0" }'; commit zod
+  expect "a package one page uses" affected "" "current legacy login"
+  UPDATES=""
+  expect "the same update on a change's last run" full "shared file changed" "$ALL" "package-lock.json"
+  UPDATES=--package-updates
+
+  new_deps_repo update-css
+  pkg "${APP/11.1.0/11.2.0}" "$DEV"; commit swiper
+  expect "a package only a stylesheet imports" affected "" "current legacy profile"
+
+  new_deps_repo update-test-tool
+  pkg "$APP" "${DEV/2.1.0/2.2.0}"; commit msw
+  expect "a package only test code imports" affected "" "$ALWAYS"
+
+  new_deps_repo update-lint
+  pkg "$APP" "${DEV/9.1.0/9.2.0}"; put package-lock.json '{ "eslint": "9.2.0" }'; commit eslint
+  expect "a developer's tool, imported by its config" affected "" "$ALWAYS"
+  FW=vite
+  expect "the same in a Vite app" affected "" "$ALWAYS"
+  unset FW
+
+  new_deps_repo update-react
+  pkg "${APP/19.1.0/19.2.0}" "$DEV"; commit react
+  expect "react" full "shared package updated" "$ALL" "package.json (react)"
+
+  new_deps_repo update-unseen
+  pkg "${APP/0.34.1/0.34.2}" "$DEV"; commit sharp
+  expect "a package no file imports" full "unmapped package updated" "$ALL" "package.json (sharp)"
+
+  new_deps_repo update-shared
+  pkg "${APP/2.1.0/2.2.0}" "$DEV"; commit clsx
+  expect "a package middleware reaches" full "shared file changed" "$ALL" "package.json (clsx) -> lib/guard.ts -> middleware.ts"
+
+  new_deps_repo update-major
+  pkg "${APP/4.1.0/5.0.0}" "$DEV"; commit zod5
+  expect "a major update" full "shared file changed" "$ALL" "package.json"
+
+  new_deps_repo own-version
+  VERSION=1.0.1 pkg "$APP" "$DEV"; put package-lock.json '{ "name": "demo",
+  "version": "1.0.1",
+  "zod": "4.1.0" }'; commit release
+  expect "the project's own version" affected "" "$ALWAYS"
+  put package-lock.json '{ "name": "demo",
+  "version": "1.0.1",
+  "zod": "4.3.0" }'; commit "and something else"
+  expect "the project's own version, and a package only the lockfile moved" full "shared file changed" "$ALL"
+
+  new_deps_repo lockfile-only
+  put package-lock.json '{ "zod": "4.3.0" }'; commit lock
+  expect "the lockfile alone" full "shared file changed" "$ALL" "package-lock.json"
+  UPDATES=""
 else
   skip "import-map cases (no typescript@6.0.3)"
 fi
@@ -283,6 +358,14 @@ new_next_repo no-framework
 put components/LoginForm.tsx 'export function LoginForm() { return 1; }'; commit l
 FW=
 expect "no framework in the manifest" full "no route structure" "$ALL"
+unset FW
+
+echo "-- the app itself is untouched: no framework needed (0.19.0) --"
+new_next_repo vite-tests-only no-ts
+put tests/web-qa-scenarios/cart.spec.ts "// pages: /cart
+test('cart, edited', async () => {});"; put components/Button.test.tsx 'test'; put README.md hi; put .github/workflows/ci.yml 'on: push'; commit tests
+FW=vite
+expect "tests, documents and CI in a Vite app" affected "" "cart current legacy"
 unset FW
 
 echo "-- usage --"

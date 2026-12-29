@@ -19,6 +19,10 @@ risky: that spends exactly what the check saves.
   which looks the same as "no risk"; treating it as one is how the only
   security review here would disappear unnoticed.
 
+`quick-change` can also ask for it outright, with `depth=max`: no document of
+such a change was reviewed before the code, so a new module or package gets its
+only architecture review here.
+
 ## What counts as a signal
 
 **By path**: sign-in, sessions, tokens, permissions, payments, migrations,

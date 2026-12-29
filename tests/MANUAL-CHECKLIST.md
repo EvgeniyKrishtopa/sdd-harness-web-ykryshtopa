@@ -750,21 +750,30 @@ these are the step's own decisions:
     changes nothing, and the log has one `fixed` and one `rejected` finding
     line. One finding → one valid question; five → four, then one. An
     isolated run with the same findings asks nothing.
-31. Ask for a chore run that bumps one dependency: the branch is
-    `chore/<slug>` off the main branch; the log file
-    `.claude/harness-log/chore--<slug>.jsonl` has a line per check with
-    `change: "<slug>"`; the PR goes into the main branch with "What changed
-    and why" and a "Review trail" whose Change line reads `No OpenSpec
-    change — chore run <slug>.` and whose base is `main`, not
-    `origin/main`. A chore run that edits only a few lines of a `.md` file
-    writes `code-review` as `skipped`, `small change`; one that edits
-    `.github/workflows/` or `vercel.json` still runs `code-review`. A
-    project whose `git-conventions.md` has no chore line gets asked before
-    the commit.
-    Its install: the agent stops, warns, and prints the exact command
-    (`! npm install <pkg>@<version>`) without trying another way. Say it
-    ran without running it → it asks again, no checks. Run it → it goes on
-    to typecheck, lint, tests. Decline → the chore run stops.
+31. `/quick-change` with a minor update of one dependency (0.19.0): one line
+    with the depth, `light`, and no question. The branch is `chore/<slug>` off
+    the main branch. The agent stops, warns, and prints the exact command
+    (`! npm install <pkg>@<version>`) without trying another way. Say it ran
+    without running it → it asks again, no checks. Decline → it stops. Run it →
+    typecheck, lint, tests, commit; no subagent starts; only the scenarios of
+    the pages that use the package run. The log file
+    `.claude/harness-log/chore--<slug>.jsonl` has the reviews as `skipped`,
+    `light change`. The PR's base is `main`, not `origin/main`, and its "Review
+    trail" names the depth. The agent waits for GitHub and ends on the branch
+    it started from.
+    a. A line in `docs/decisions/` says to stay on the old version → it shows
+       the line and asks before anything else.
+    b. One line of a component → `standard`: code review and every scenario; a
+       browser pass, since the interface changed.
+    c. A new folder under `src/features/`, or a new package → a plan and a
+       question first, with the OpenSpec way as an option; then the deep review
+       runs even when `## Risk` says `risk=none`.
+    d. The request changes a requirement of `openspec/specs/` → after your yes
+       there are two PRs, the second one with `openspec/` only.
+    e. An update that breaks a page, repaired in the page's code → the depth is
+       read again and the review runs.
+    f. A project whose `git-conventions.md` names neither a quick change nor a
+       chore run gets asked before the commit.
 32. Upgrade a 0.11.0 project from `feature/x`, where `PROGRESS.md` is in
     git, was changed in a commit on `feature/x`, and has unsaved edits:
     the upgrade asks to confirm one commit on main
@@ -784,7 +793,7 @@ these are the step's own decisions:
     step; a project whose `PROGRESS.md` is already out of git → nothing
     happens and no warning line.
 33. A fresh parent with no commits of its own, cut from main, and main
-    moved on since (a chore run merged): the first run asks, with "Catch
+    moved on since (a quick change merged): the first run asks, with "Catch
     the parent up to main" recommended; choosing it fast-forwards the
     parent, records nothing in `## PR target`, and the run goes on from
     the parent. A parent whose PR into main was merged: "Send PRs into

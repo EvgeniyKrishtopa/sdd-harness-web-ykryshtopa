@@ -14,7 +14,7 @@
 //   log-flows      --change <slug> [--recorded '<json array>'] [--declined '<json array>'] [--failure-kind environment]
 //   log-last       --change <slug> --gate <check>[,<check>]
 //   review-context --range <a>..<b> [--change <slug>] [--final]
-//   trivial | risk | context7 | harness-touched   --range <a>..<b>
+//   trivial | risk | context7 | harness-touched | depth   --range <a>..<b>
 //   traceability   --change <slug>
 //   task-base      --change <slug> [--main <ref>]
 //   mark | marked  --name <name>
@@ -23,6 +23,7 @@
 // Exit 0: done. Exit 1: refused, one line says why. Exit 2: bad usage.
 
 import { context7, harnessTouched, reviewContext, risk, traceability, trivial } from './lib/checks.mjs';
+import { depth } from './lib/depth.mjs';
 import { logFinding, logFlows, logLast, logVerdict } from './lib/log.mjs';
 import { mark, marked, taskBase } from './lib/marks.mjs';
 import { server } from './lib/server.mjs';
@@ -30,7 +31,7 @@ import { stats } from './lib/stats.mjs';
 
 const commands = {
   log: logVerdict, 'log-finding': logFinding, 'log-flows': logFlows, 'log-last': logLast,
-  'review-context': reviewContext, trivial, risk, context7, 'harness-touched': harnessTouched, traceability,
+  'review-context': reviewContext, trivial, risk, context7, 'harness-touched': harnessTouched, depth, traceability,
   'task-base': taskBase, mark, marked, server, stats,
 };
 

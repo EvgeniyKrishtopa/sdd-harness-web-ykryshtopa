@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Picks the recorded web-qa scenarios a change could have broken, for the
 // replay before push on a change's last run (SKILL.md §4 step 3a,
-// references/e2e-replay.md). 0 model tokens.
+// references/e2e-replay.md) and on a quick change. 0 model tokens.
 //
 // Walks the import graph upward from every file the whole change touched to
 // the route files that end up importing it, turns those into URL patterns,
@@ -15,7 +15,11 @@
 //
 // Only Next.js routes are read. Any other framework -- a Vite app keeps its
 // routes in code, even when it has a src/pages/ or app/ folder -- runs every
-// scenario.
+// scenario, unless the change left the app itself alone.
+//
+// --package-updates, for a quick change: a minor or patch update in
+// package.json counts as an edit of the files that import the package, not of
+// every page. What else the lockfile moved along with it is not looked at.
 //
 // Imports are parsed and resolved with the project's own `typescript`
 // package (ts.preProcessFile, ts.resolveModuleName with the project's
@@ -23,7 +27,7 @@
 // gets "import map failed" and every scenario runs.
 //
 // Usage: node affected-scenarios.mjs --base <rev> --dir <scenariosDir> --change <slug>
-//          --framework <the manifest's framework> [--project <dir>]
+//          --framework <the manifest's framework> [--package-updates] [--project <dir>]
 // Prints one JSON object: {scope, scopeReason, trigger, files}. scope is
 // "affected" (files = the picked list, possibly empty) or "full" (files =
 // every scenario; scopeReason says why, trigger names the changed file that
@@ -33,10 +37,11 @@ import { readFileSync, readdirSync, existsSync, statSync, realpathSync } from 'n
 import { join, relative, resolve, dirname, basename, extname, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import { comparePackageJson, isBesideTheApp, LOCKFILE } from './lib/changed.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 if (!args.base || !args.dir || !args.change) {
-  console.error('usage: affected-scenarios.mjs --base <rev> --dir <scenariosDir> --change <slug> --framework <framework> [--project <dir>]');
+  console.error('usage: affected-scenarios.mjs --base <rev> --dir <scenariosDir> --change <slug> --framework <framework> [--package-updates] [--project <dir>]');
   process.exit(2);
 }
 // Real path: ts.resolveModuleName returns real paths, and a symlinked
@@ -55,19 +60,14 @@ const SHARED_FILES = [
   /^(?:src\/)?(?:middleware|proxy)\.[cm]?[jt]s$/,
   /^(?:src\/)?pages\/_(?:app|document)\.[cm]?[jt]sx?$/,
   /^package\.json$/,
-  /^(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?)$/,
+  LOCKFILE,
   /^next\.config\.[cm]?[jt]s$/,
   /^(?:ts|js)config\.json$/,
   /^playwright\.config\.[cm]?[jt]s$/,
 ];
-// Changed paths that never decide which scenarios run: documentation (the
-// replay's own "docs only" rule), type declarations, and the harness, git
-// hooks, CI and specs around the app. Tests are set aside by isTestFile.
-const IGNORED_FILES = [
-  /\.md$/i,
-  /\.d\.[cm]?ts$/,
-  /^(?:\.claude|\.husky|\.github|openspec)\//,
-];
+// Tools of the developer: no page ever loads them, whatever imports them.
+const DEV_TOOL = /^(?:@types\/|eslint|@eslint\/|@typescript-eslint\/|typescript(?:-eslint)?$|prettier|vitest$|@vitest\/|jest|@jest\/|ts-jest$|@testing-library\/|husky$|lint-staged$|knip$|@commitlint\/)/;
+const ON_EVERY_PAGE = /^(?:next|react|react-dom)$/;
 
 console.log(JSON.stringify(pick()));
 
@@ -75,66 +75,113 @@ function pick() {
   const scenarios = listScenarios();
   const all = (scopeReason, trigger = '') => ({ scope: 'full', scopeReason, trigger, files: scenarios.map((s) => s.file) });
 
+  let changed;
+  try {
+    // --no-renames: a moved page is listed under its old address too, which is
+    // the one its scenarios still open.
+    changed = git('-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', `${args.base}..HEAD`).split('\n').filter(Boolean);
+  } catch {
+    return all('import map failed');
+  }
+  const patterns = [];
+  const reachedScenarios = new Set();
+  const affected = () => {
+    const changedSet = new Set(changed.map((f) => join(projectDir, f)));
+    const files = scenarios
+      .filter((s) => s.taggedWithChange || s.pages === null || changedSet.has(s.path) || reachedScenarios.has(s.path)
+        || s.pages.some((p) => patterns.some((re) => re.test(p))))
+      .map((s) => s.file);
+    return { scope: 'affected', scopeReason: '', trigger: '', files };
+  };
+
+  // null: package.json counts as a file every page depends on.
+  const updates = args['package-updates'] ? packageUpdates(changed) : null;
+  const relevant = changed.filter((f) => !isTestFile(f) && !isBesideTheApp(f)
+    && !(updates && (f === 'package.json' || LOCKFILE.test(f))));
+  if (!relevant.length && !updates?.length) return affected();
+
   if (!/next/i.test(args.framework || '')) return all('no route structure');
   const appDir = ['app', 'src/app'].map((d) => join(projectDir, d)).find(isDir);
   const pagesDir = ['pages', 'src/pages'].map((d) => join(projectDir, d)).find(isDir);
   if (!appDir && !pagesDir) return all('no route structure');
 
-  let changed;
+  const shared = relevant.find(isSharedFile);
+  if (shared) return all('shared file changed', shared);
+  const everywhere = updates?.find((name) => ON_EVERY_PAGE.test(name));
+  if (everywhere) return all('shared package updated', `package.json (${everywhere})`);
+
+  let importers;
+  let packageUsers;
   try {
-    // --no-renames: a moved page is listed under its old address too, which is
-    // the one its scenarios still open.
-    changed = execFileSync('git', ['-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', `${args.base}..HEAD`], { cwd: projectDir, encoding: 'utf8' })
-      .split('\n').filter(Boolean);
+    ({ importers, packageUsers } = importGraph());
   } catch {
     return all('import map failed');
   }
-
-  const relevant = changed.filter((f) => !isTestFile(f) && !IGNORED_FILES.some((re) => re.test(f)));
-  const shared = relevant.find(isSharedFile);
-  if (shared) return all('shared file changed', shared);
-
-  const patterns = [];
-  const reachedScenarios = new Set();
-  if (relevant.length) {
-    let importers;
-    try {
-      importers = importGraph();
-    } catch {
-      return all('import map failed');
-    }
-    const scenarioPaths = new Set(scenarios.map((s) => s.path));
-    for (const file of relevant) {
-      const path = join(projectDir, file);
-      const reach = [...importersOf(path, importers)];
-      const via = (hit) => (hit === path ? file : `${file} -> ${rel(hit)}`);
-
-      const sharedHit = reach.find((p) => isSharedFile(rel(p)));
-      if (sharedHit) return all('shared file changed', via(sharedHit));
-      const routes = reach.filter((p) => isRouteFile(p, appDir, pagesDir));
-      const handler = routes.find((p) => isRouteHandler(p, appDir, pagesDir));
-      if (handler) return all('route handler changed', via(handler));
-      const hits = reach.filter((p) => scenarioPaths.has(p));
-      if (routes.length || hits.length) {
-        patterns.push(...routes.map((p) => routePattern(p, appDir, pagesDir)).filter(Boolean));
-        hits.forEach((p) => reachedScenarios.add(p));
-        continue;
-      }
-      // Test code: every file at the top of its import chains is a test.
-      const tops = reach.filter((p) => !importers.has(p));
-      if (tops.length && tops.every((p) => isTestFile(rel(p)))) continue;
-      // Deleted code: whatever imported it had to change in the same diff.
-      if (!existsSync(path) && CODE_EXT.test(file)) continue;
-      return all('unmapped file changed', file);
-    }
+  // What to follow upward: each changed file, and each file that uses an
+  // updated package. label is how the report names it.
+  const starts = relevant.map((file) => ({ path: join(projectDir, file), label: file }));
+  for (const name of updates ?? []) {
+    const users = [...(packageUsers.get(name) ?? []), ...stylesUsing(name)];
+    if (!users.length) return all('unmapped package updated', `package.json (${name})`);
+    starts.push(...users.map((path) => ({ path, label: `package.json (${name}) -> ${rel(path)}` })));
   }
 
-  const changedSet = new Set(changed.map((f) => join(projectDir, f)));
-  const files = scenarios
-    .filter((s) => s.taggedWithChange || s.pages === null || changedSet.has(s.path) || reachedScenarios.has(s.path)
-      || s.pages.some((p) => patterns.some((re) => re.test(p))))
-    .map((s) => s.file);
-  return { scope: 'affected', scopeReason: '', trigger: '', files };
+  const scenarioPaths = new Set(scenarios.map((s) => s.path));
+  for (const { path, label } of starts) {
+    const reach = [...importersOf(path, importers)];
+    const via = (hit) => (hit === path ? label : `${label} -> ${rel(hit)}`);
+
+    const sharedHit = reach.find((p) => isSharedFile(rel(p)));
+    if (sharedHit) return all('shared file changed', via(sharedHit));
+    const routes = reach.filter((p) => isRouteFile(p, appDir, pagesDir));
+    const handler = routes.find((p) => isRouteHandler(p, appDir, pagesDir));
+    if (handler) return all('route handler changed', via(handler));
+    const hits = reach.filter((p) => scenarioPaths.has(p));
+    if (routes.length || hits.length) {
+      patterns.push(...routes.map((p) => routePattern(p, appDir, pagesDir)).filter(Boolean));
+      hits.forEach((p) => reachedScenarios.add(p));
+      continue;
+    }
+    // Test code: every file at the top of its import chains is a test.
+    const tops = reach.filter((p) => !importers.has(p));
+    if (tops.length && tops.every((p) => isTestFile(rel(p)))) continue;
+    // Deleted code: whatever imported it had to change in the same diff.
+    if (!existsSync(path) && CODE_EXT.test(path)) continue;
+    return all('unmapped file changed', label);
+  }
+  return affected();
+}
+
+// The packages of the app that package.json updated, or null when the change
+// is more than small updates, or the lockfile moved with nothing to explain it.
+function packageUpdates(changed) {
+  if (!changed.includes('package.json')) return null;
+  const at = (ref) => git('show', `${ref}:package.json`);
+  let diff;
+  try {
+    diff = comparePackageJson(at(args.base), at('HEAD'));
+  } catch {
+    return null;
+  }
+  if (!diff || diff.added.length || diff.removed.length || diff.otherKeys.length || diff.updated.some((p) => p.breaking)) return null;
+  const lockfile = changed.find((f) => LOCKFILE.test(f));
+  if (!diff.updated.length && lockfile) {
+    // The project's own version is written in the lockfile too, and only there.
+    const moved = git('diff', '--no-color', '--no-ext-diff', '-U0', `${args.base}..HEAD`, '--', lockfile).split('\n')
+      .filter((l) => /^[+-](?![+-]{2} )/.test(l));
+    if (!moved.every((l) => /^[+-]\s*"version":/.test(l))) return null;
+  }
+  return [...new Set(diff.updated.map((p) => p.name))].filter((name) => !DEV_TOOL.test(name));
+}
+
+// @import "swiper/css" or @plugin "daisyui" in a stylesheet.
+function stylesUsing(name) {
+  const mention = new RegExp(`["'(]~?${escapeRegExp(name)}(?:/[^"')]*)?["')]`);
+  return walk(projectDir).filter((f) => STYLE_FILE.test(f) && mention.test(readFileSync(f, 'utf8')));
+}
+
+function git(...gitArgs) {
+  return execFileSync('git', gitArgs, { cwd: projectDir, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
 }
 
 function isSharedFile(file) {
@@ -163,7 +210,8 @@ function listScenarios() {
   });
 }
 
-// Every code file's importers, keyed by the imported file's path.
+// Every code file's importers, keyed by the imported file's path, and every
+// package's, keyed by its name.
 function importGraph() {
   const ts = createRequire(join(projectDir, 'package.json'))('typescript');
   if (typeof ts.preProcessFile !== 'function' || typeof ts.resolveModuleName !== 'function') {
@@ -172,16 +220,20 @@ function importGraph() {
   const options = compilerOptions(ts);
 
   const importers = new Map();
+  const packageUsers = new Map();
+  const add = (map, key, file) => {
+    if (!map.has(key)) map.set(key, new Set());
+    map.get(key).add(file);
+  };
   for (const file of walk(projectDir).filter((f) => CODE_EXT.test(f))) {
     const { importedFiles } = ts.preProcessFile(readFileSync(file, 'utf8'), true, true);
     for (const { fileName } of importedFiles) {
       const target = resolveImport(ts, options, fileName, file);
-      if (!target) continue;
-      if (!importers.has(target)) importers.set(target, new Set());
-      importers.get(target).add(file);
+      if (target) add(importers, target, file);
+      else if (!/^[./#]/.test(fileName)) add(packageUsers, fileName.match(/^(?:@[^/]+\/)?[^/]+/)[0], file);
     }
   }
-  return importers;
+  return { importers, packageUsers };
 }
 
 // The file itself and everything that imports it, directly or not.
@@ -318,7 +370,9 @@ function parseArgs(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i += 2) {
     if (!argv[i].startsWith('--')) break;
-    out[argv[i].slice(2)] = argv[i + 1];
+    const isFlag = argv[i] === '--package-updates';
+    out[argv[i].slice(2)] = isFlag || argv[i + 1];
+    if (isFlag) i -= 1;
   }
   return out;
 }

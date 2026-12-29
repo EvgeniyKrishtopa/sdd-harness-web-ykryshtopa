@@ -82,7 +82,7 @@ read it.
 
 Fix nothing on your own. Ask which findings to fix, then:
 
-- a small fix in one place → a chore run of `opsx-apply-git`;
+- a small fix in one place → `quick-change`;
 - a fix that changes behaviour, data or several layers → a change through
   `opsx-propose-review`, with the finding's **Test** as an acceptance
   criterion;

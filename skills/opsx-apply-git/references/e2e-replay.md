@@ -61,7 +61,8 @@ the script below.
   - `import map failed` — no `typescript` package, or TypeScript 7, which
     dropped the JS API the script uses. The safe direction, not an error.
 
-  Docs, `*.d.ts`, tests and files only tests import, and `.claude/`,
+  A change that leaves the app alone (tests, documents, CI) is `affected`
+  whatever the framework. Docs, `*.d.ts`, tests and files only tests import, and `.claude/`,
   `.husky/`, `.github/`, `openspec/` decide nothing. A scenario without a
   `// pages:` list, or with an empty one, is always in `files`; so is one
   that imports a changed file, such as a shared helper.
@@ -70,6 +71,26 @@ On early runs this change has no scenarios of its own yet (`web-qa` records
 on the last group), so the ordinary run is skipped; old flows those runs
 touched are caught by the last run's affected set, which sees the whole
 change.
+
+## A quick change
+
+The `quick-change` skill replays once, before its push. Its own `harness depth`
+printed which scenarios:
+
+- `scenarios=affected` → as on a last run, with `--base <main>` and one flag
+  more:
+  ```bash
+  node "<skill folder>/scripts/affected-scenarios.mjs" --base <main> --dir '<dir>' --change '<slug>' --package-updates --framework '<framework>'
+  ```
+  The flag lets a minor or patch update count as an edit of the files that
+  import the package; a linter or another developer's tool touches no page.
+  Still `full` when that would be a guess: `shared package updated` (`next`,
+  `react`), `unmapped package updated` (no file imports it).
+- `scenarios=full` → the whole `<dir>`, without the script. In the log:
+  `--scope full --scope-reason 'code of the app changed'`.
+
+Everything below holds for it as for a last run: `<parent>` is `<main>`, and
+"the group's commit" in rule 5 is the commit `web-qa` ran on.
 
 ## When to skip (closed list, first match wins)
 

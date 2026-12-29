@@ -10,7 +10,7 @@ and log as the browser pass. `SKILL.md` has those; here is only what differs.
 From the **whole change's** range (`SKILL.md`, "What to check"), never the
 diff against the parent branch: every endpoint whose handler, guard, validation or service the diff changed. One row each —
 method, full path, and the acceptance criteria from `proposal.md` it has to
-meet. A chore run has no proposal: write what the task promises.
+meet. A quick change has no proposal: write what the task promises.
 
 - The full path comes from the code: a global prefix
   (`setGlobalPrefix('api')`), a version, the path a router is mounted on.

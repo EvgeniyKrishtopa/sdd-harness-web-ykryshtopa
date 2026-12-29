@@ -1,6 +1,6 @@
 ---
 name: opsx-apply-git
-description: Implements the next run of an OpenSpec change — a batch of isolated task groups on its own, or one harder group with a human — with branches, commits, reviews and a PR. Use to implement or continue a change, handle comments on its PR, or do a small task without a spec ("bump a dependency", "do this as a chore").
+description: Implements the next run of an OpenSpec change — a batch of isolated task groups on its own, or one harder group with a human — with branches, commits, reviews and a PR. Use to implement or continue a change, handle comments on its PR. A small task without a spec is quick-change, not this.
 ---
 
 Implement the next run of an OpenSpec change inside this project's git
@@ -44,8 +44,8 @@ branch names, the commit format and the order of the gates. They load with
 `references/command-hygiene.md`**, before the first Bash call, and
 `references/ci-probes.md` before a task that must push failing code.
 
-**No OpenSpec change** (a small task) → `references/chore-run.md` instead of
-§1-§5. **Comments on a PR** → `references/pr-comments.md`.
+**No OpenSpec change** (a small task) → the
+`sdd-harness-web-ykryshtopa:quick-change` skill instead of all this. **Comments on a PR** → `references/pr-comments.md`.
 
 ## 1. The parent branch and the stack
 
@@ -78,7 +78,7 @@ branch names, the commit format and the order of the gates. They load with
    - `ui-plan.md` before component code, as `references/ui-plan-read.md` says.
 4. **New packages**: `proposal.md` has a `## New packages` table → compare it
    with `package.json` before the first group. Something is missing → ask the
-   human for all of it at once, as `references/chore-run.md` §2 says, on this
+   human for all of it at once, as `references/package-install.md` says, on this
    run's branch, and commit `package.json` with the lockfile first.
 
 ## 3. The next run

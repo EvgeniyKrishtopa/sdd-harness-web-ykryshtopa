@@ -48,7 +48,9 @@ in the manifest's `scripts`: write the keys this project really has
       "Bash(git push:*)",
       "Bash(gh pr create:*)",
       "Bash(gh pr view:*)",
-      "Bash(gh pr list:*)"
+      "Bash(gh pr list:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh run view:*)"
     ],
     "ask": [
       "Bash(gh pr merge:*)",
