@@ -9,11 +9,11 @@ import { changeName, commitRange, git, lines, manifest, options, run } from './b
 import { readAll } from './log.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const LOG = ':(exclude).claude/harness-log';
+export const LOG = ':(exclude).claude/harness-log';
 const rangeOf = (argv) => commitRange(options(argv, { range: 'string' }).range);
 
 // --no-renames: a moved file is listed under its old path too.
-function changedFiles(range, ...paths) {
+export function changedFiles(range, ...paths) {
   const r = run(['-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', range, '--', ...paths]);
   return r.ok ? lines(r.out) : [];
 }
@@ -31,7 +31,7 @@ const TRIVIAL_PATHS = ['*.md', '*.css', '*.svg', 'public/**'];
 const RUNS_CODE = /\.([cm]?[jt]sx?|html?)$/i;
 // Small files that still decide something: where visitors are sent, what the
 // agent is told, what other sites trust.
-const ALWAYS_REVIEWED = /(^|\/)public\/_[^/]*$|(^|\/)\.well-known\/|(^|\/)\.claude\/|(^|\/)(CLAUDE|AGENTS)(\.local)?\.md$/i;
+export const ALWAYS_REVIEWED = /(^|\/)public\/_[^/]*$|(^|\/)\.well-known\/|(^|\/)\.claude\/|(^|\/)(CLAUDE|AGENTS)(\.local)?\.md$/i;
 const ACTIVE_SVG = /<script|\son[a-z]+\s*=|javascript:|<foreignObject|<!ENTITY|href\s*=\s*["']\s*data:/i;
 
 function globToRegExp(glob) {
@@ -39,25 +39,26 @@ function globToRegExp(glob) {
   return new RegExp(`^${body}$`);
 }
 
-export function trivial(argv) {
-  const range = rangeOf(argv);
+// files: the changed files to judge, all of them by default.
+export function isSmall(range, files = changedFiles(range, '.', LOG)) {
+  if (!files.length) return false;
   const { trivialDiffThreshold, trivialDiffPaths } = manifest();
   const threshold = Number.isInteger(trivialDiffThreshold) ? trivialDiffThreshold : 10;
   const globs = (Array.isArray(trivialDiffPaths) && trivialDiffPaths.length ? trivialDiffPaths : TRIVIAL_PATHS).map(globToRegExp);
-  const files = changedFiles(range, '.', LOG);
-  const stat = run(['diff', '--shortstat', '--no-renames', range, '--', '.', LOG]).out;
+  const stat = run(['diff', '--shortstat', '--no-renames', range, '--', ...files.map((f) => `:(literal)${f}`)]).out;
   const changed = [...stat.matchAll(/(\d+) (insertion|deletion)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
   const to = range.split(/\.\.\.?/)[1];
   const reviewed = files.find((f) => RUNS_CODE.test(f) || ALWAYS_REVIEWED.test(f) || !globs.some((g) => g.test(f))
     || (/\.svg$/i.test(f) && ACTIVE_SVG.test(run(['show', `${to}:${f}`]).out)));
-  const small = files.length > 0 && !reviewed && changed < threshold;
-  console.log(small ? 'trivial' : 'review');
+  return !reviewed && changed < threshold;
 }
+
+export const trivial = (argv) => console.log(isSmall(rangeOf(argv)) ? 'trivial' : 'review');
 
 // --- risk: does the diff need the security and architecture review --------------
 
 // Documents and tests run nothing in production.
-const NOT_PRODUCTION = /^(docs|openspec)\/|\.(md|markdown)$|^(src\/)?(tests?|e2e)\/|(^|\/)(__tests__|__mocks__)\/|\.(test|spec|e2e-spec)\.[cm]?[jt]sx?$/i;
+export const NOT_PRODUCTION = /^(docs|openspec)\/|\.(md|markdown)$|^(src\/)?(tests?|e2e)\/|(^|\/)(__tests__|__mocks__)\/|\.(test|spec|e2e-spec)\.[cm]?[jt]sx?$/i;
 const STYLES = /\.(css|scss|sass|less|styl|pcss|svg|png|jpe?g|webp|gif|ico|woff2?)$/i;
 const RISK_PATH = new RegExp([
   '(^|/)\\.env', '\\.github/(workflows|actions)/', '\\.gitlab-ci\\.ya?ml$', '\\.circleci/', '(^|/)dockerfile[^/]*$',
@@ -105,8 +106,8 @@ function riskyContent(range, files) {
   return changes.filter((c) => c.added.some((l) => RISK_ADDED.test(l)) || c.removed.some(takenAway)).map((c) => c.file);
 }
 
-function riskLines(range) {
-  const all = changedFiles(range);
+// all: the changed files to judge, every one by default.
+export function riskLines(range, all = changedFiles(range)) {
   if (!all.length) return [`prefilter unavailable: git diff --name-only ${range} listed no files`];
   const files = all.filter((f) => !NOT_PRODUCTION.test(f));
   const byPath = files.filter(riskyPath);
@@ -186,7 +187,7 @@ export function reviewContext(argv) {
   const v = options(argv, { range: 'string', change: 'string', final: 'boolean' });
   const range = commitRange(v.range);
   const sections = [['Risk', riskLines(range)], ['Library docs', context7Lines(range)]];
-  // A chore run has no change, so no requirements and no recorded flows.
+  // A quick change has no spec, so no requirements and no recorded flows.
   if (v.change) {
     const change = changeName(v.change);
     sections.push(['Requirements', [traceabilityLine(change)]], ['Test gaps', testGapLines(change, v.final ?? false)]);
