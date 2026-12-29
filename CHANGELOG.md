@@ -9,6 +9,28 @@ releases" in the README for the procedure.
 Versions follow semver. Before 1.0.0, breaking changes land in the minor
 position.
 
+## 0.20.0
+
+- **Vite and React Router replay only the scenarios a change touches.** It used
+  to be Next.js only, where a page's folder is its address. Now a project names
+  its page files (`tests.e2e.pageFiles`, for example `src/pages/**/*.tsx`), and
+  each recorded scenario the ones it opens (`// pageFiles:`, written by
+  `web-qa`). The script goes from a changed file up to the first page. What
+  reaches the router, the layout or the entry of the app still runs everything.
+  Small package updates in `quick-change` are picked the same way.
+- **When it can't follow the app, it runs everything.** That is an alias only
+  `vite.config` knows, a computed import, or a `.vue`, `.svelte`, `.astro` or
+  `.mdx` file in the app. The answer names the file that caused it.
+- **Works with TypeScript 7.1**, Next.js included. Its API is a different one,
+  so such projects always ran every scenario. 7.0 has no API and still does.
+- The replay names changed pages that no scenario opens.
+- Fixed, Next.js too: a lazy `import()` after an apostrophe or a backtick in JSX
+  text wasn't seen, so a change of that component could skip its scenarios.
+
+**Upgrade** — run `init-harness`. It offers the page files it found in your
+router and the missing line in scenarios you already have. Say no and
+everything stays as it was. Next.js projects have nothing to do.
+
 ## 0.19.0
 
 A quick way for small changes: `/quick-change <what to do>`.

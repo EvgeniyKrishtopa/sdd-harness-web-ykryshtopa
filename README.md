@@ -66,7 +66,7 @@ leaves everything else alone. What it does on each version is listed in
 `CHANGELOG.md` under **Upgrade**.
 
 To stay on one release, point your marketplace entry at its tag:
-`"ref": "sdd-harness-web-ykryshtopa--v0.19.0"`.
+`"ref": "sdd-harness-web-ykryshtopa--v0.20.0"`.
 
 ---
 
@@ -251,7 +251,10 @@ one when it sees a local service or `@playwright/test`, and writes the
   `.env*`.
 - **Recorded browser scenarios** replay before each push of a run
   (`tests.e2e.replayBeforePush`): this change's scenarios, and on the last
-  run also the older ones whose pages the change touched.
+  run also the older ones whose pages the change touched. Next.js needs no
+  setting for that. With React on Vite or React Router, `init-harness` asks
+  which files are pages (`tests.e2e.pageFiles`); without the answer, or when an
+  import can't be followed, all of them run.
 - **An environment check** runs first, so a stopped service is reported as
   an environment problem, not chased in the code.
 

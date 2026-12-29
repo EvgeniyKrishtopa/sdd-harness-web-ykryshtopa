@@ -99,7 +99,27 @@ this step didn't write: no rule detects an existing environment check, and
 a guessed script name is the one thing this skill never writes. In upgrade
 mode, ask this whenever `tests.e2e` has no `preflight`.
 
-The same question covers the Playwright config:
+**Page files** (0.20.0), in upgrade mode too: `tests.e2e` is on, it isn't
+Next.js, the pages are `.tsx` or `.jsx`, and `tests.e2e.pageFiles` is absent →
+offer to name them. Without it any change replays every scenario.
+
+1. Read the router (`createBrowserRouter`, `<Route>`, `app/routes.ts`, a
+   `routes/` folder) and list the file behind each address. Write the globs
+   that match these files and nothing else. **A file that wraps other pages is
+   no page**: a layout, `__root.tsx`, a route with an outlet. Leave it out with
+   `!`: named as a page, a change of it would replay almost nothing.
+2. Show the globs, the files they match and the routes they miss. Yes → write
+   them. No → write `[]`, so the question isn't asked again.
+3. Recorded scenarios without a `// pageFiles:` line always run. Offer to add
+   the line to each, from its `// pages:` and the router, as one diff
+   (`web-qa`'s recording rule 6 has the format).
+4. Check: run `affected-scenarios.mjs` of `opsx-apply-git` as its
+   `e2e-replay.md` shows, with `--base HEAD~1`. `unresolved import` or
+   `no app entry found` → report it with the file it names, since every
+   scenario runs until it is fixed. An alias known only to `vite.config` needs
+   the same `paths` in `tsconfig.json`.
+
+The first question also covers the Playwright config:
 
 - **No `playwright.config.*`** → offer one with `testDir` pointing at the
   scenarios directory, `grepInvert: /@external/`, and a `webServer` with

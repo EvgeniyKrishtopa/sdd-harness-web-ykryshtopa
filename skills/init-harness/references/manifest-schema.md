@@ -36,7 +36,8 @@ A file that is already there (an upgrade) is merged into, never replaced.
       "dir": "tests/web-qa-scenarios",
       "externalTag": "@external",
       "replayBeforePush": true,
-      "preflight": "qa:preflight"
+      "preflight": "qa:preflight",
+      "pageFiles": ["src/pages/**/*.tsx"]
     }
   },
   "trivialDiffThreshold": 10,
@@ -92,7 +93,7 @@ A file that is already there (an upgrade) is merged into, never replaced.
   `package-lock.json`/`pnpm-lock.yaml` was found). `framework` is any name
   since 0.17.0 (`next`, `vite`, `nestjs`, `express`, …, or `none`). Only
   Next.js changes what a reader does: rule CR-12, and picking recorded
-  scenarios by page. Every other name gets the common behaviour, so never
+  scenarios by the page's folder (others: `tests.e2e.pageFiles`). Every other name gets the common behaviour, so never
   add a list of allowed names. `buildDir` is left out when the project
   builds nothing.
 - `depsAudit` (0.12.0) — how `.husky/pre-push` runs the dependency audit:
@@ -151,6 +152,12 @@ A file that is already there (an upgrade) is merged into, never replaced.
   - `tests.e2e.preflight` — the `package.json` script key that checks the
     environment before a browser pass. Optional; absent → that check is
     skipped with a reason.
+  - `tests.e2e.pageFiles` (0.20.0) — which files are pages, in an app that
+    keeps its routes in code: globs from the repository root, `!` leaves files
+    out, only `.tsx` and `.jsx` count, and a file with "layout" in its name
+    never does. With it the replay runs only the scenarios whose pages a
+    change touched. Absent → it runs all of them; `[]` → the user said no.
+    Never written for Next.js, where the folder is the address.
 
   "`tests.e2e` is set up" means one thing everywhere: the block exists and
   `replayBeforePush` is not `false`. `web-qa` itself works without the

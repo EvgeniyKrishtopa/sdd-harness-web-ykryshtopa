@@ -13,10 +13,10 @@
 # files and, where it matters, the file that decided a full run. A few cases
 # reshape the project into a Vite app: those must run every scenario.
 #
-# The import map runs the project's own `typescript` package; this test
-# installs typescript@6.0.3 once into a temp directory. Offline, the cases
-# that need it are reported as SKIP; the cases that need no TypeScript still
-# run.
+# The import map runs the project's own `typescript` package; every case runs
+# with version 6 and 7, whose APIs differ, side by side, each installed once
+# into a temp directory. Offline, the cases that need it are reported as SKIP;
+# the cases that need no TypeScript still run.
 #
 # Run from anywhere:
 #   bash tests/affected-scenarios.sh
@@ -35,19 +35,28 @@ skip() { printf '  [SKIP] %s\n' "$1"; skip_count=$((skip_count + 1)); }
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+if [ -z "${TS_VERSION:-}" ]; then
+  TS_VERSION=6.0.3 bash "$0" > "$TMP/6" & six=$!
+  TS_VERSION=7.1.2 bash "$0" > "$TMP/7" & seven=$!
+  failed=0
+  wait "$six" || failed=1
+  wait "$seven" || failed=1
+  cat "$TMP/6" "$TMP/7"
+  exit "$failed"
+fi
 
-echo "== affected-scenarios.mjs :: behaviour test =="
+echo "== affected-scenarios.mjs :: behaviour test, TypeScript $TS_VERSION =="
 echo "Script: $SCRIPT"
 echo
 
 ts_dir="$TMP/ts"
 mkdir -p "$ts_dir"
-if (cd "$ts_dir" && npm install --silent --no-audit --no-fund --no-save typescript@6.0.3 >/dev/null 2>&1) \
+if (cd "$ts_dir" && npm install --silent --no-audit --no-fund --no-save "typescript@$TS_VERSION" >/dev/null 2>&1) \
    && [ -f "$ts_dir/node_modules/typescript/package.json" ]; then
   have_ts=true
 else
   have_ts=false
-  echo "  (typescript@6.0.3 could not be installed -- import-map cases will SKIP)"
+  echo "  (typescript@$TS_VERSION could not be installed -- import-map cases will SKIP)"
 fi
 
 # put <path> <content> -- writes a file in the current repo.
@@ -151,6 +160,13 @@ if $have_ts; then
   new_next_repo button
   put components/Button.tsx 'export function Button() { return "changed"; }'; commit button
   expect "Button (shared by /login and /cart, and a unit test)" affected "" "cart current legacy login"
+
+  new_next_repo jsx-apostrophe
+  put app/settings/page.tsx "export default function P() { return <p>it's</p>; } const Late = lazy(() => import('@/components/Avatar'));"
+  put tests/web-qa-scenarios/later.spec.ts "// pages: /settings
+test('settings', { tag: ['@old-change'] }, async () => {});"; commit late; rebase_here
+  put components/Avatar.tsx 'export function Avatar() { return "changed"; }'; commit avatar
+  expect "a lazy import after an apostrophe in JSX (0.20.0)" affected "" "current later legacy profile"
 
   new_next_repo css-module
   put styles/card.module.css '.card { padding: 2px; }'; commit css
@@ -304,7 +320,7 @@ test('about', { tag: ['@old-change'] }, async () => {});"; commit empty-pages; r
   expect "the lockfile alone" full "shared file changed" "$ALL" "package-lock.json"
   UPDATES=""
 else
-  skip "import-map cases (no typescript@6.0.3)"
+  skip "import-map cases (no typescript@$TS_VERSION)"
 fi
 
 echo "-- run everything --"
@@ -329,7 +345,7 @@ mkdir -p "$repo/node_modules/typescript"
 printf '{ "name": "typescript", "version": "7.0.2", "main": "index.js" }\n' > "$repo/node_modules/typescript/package.json"
 printf 'module.exports = { version: "7.0.2" };\n' > "$repo/node_modules/typescript/index.js"
 put components/LoginForm.tsx 'export function LoginForm() { return 1; }'; commit l
-expect "typescript 7 (no preProcessFile)" full "import map failed" "$ALL"
+expect "typescript 7.0 (no API)" full "import map failed" "$ALL"
 
 new_next_repo next-no-routes no-ts
 git -C "$repo" rm -rq app pages next.config.js && commit "no route folders"; rebase_here

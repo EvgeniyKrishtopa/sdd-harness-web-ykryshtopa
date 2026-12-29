@@ -489,7 +489,7 @@ else
       (.tests.integration | has("script") and has("requires") and has("healthCheck")
                               and has("envCommand") and has("mailCatcherUrl"))
       and (.tests.e2e | has("command") and has("dir") and has("externalTag")
-                        and has("replayBeforePush") and has("preflight"))' >/dev/null 2>&1; then
+                        and has("replayBeforePush") and has("preflight") and has("pageFiles"))' >/dev/null 2>&1; then
     ok "$MANIFEST_REF documents every tests.* field in the manifest example"
   else
     bad "$MANIFEST_REF's manifest example is missing the tests block or one of its fields"
