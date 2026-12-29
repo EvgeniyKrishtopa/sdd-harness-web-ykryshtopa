@@ -177,7 +177,7 @@ maintenance debt, not a safety net.
    `references/recording-rules.md` now and follow all six rules** — scoped
    `alert`/`status`, the hydration helper before any form action
    (`references/hydration-helper.md`), `@external`, three green runs, the
-   `@<change-slug>` tag, the `// pages:` line — plus its Suspense note: a
+   `@<change-slug>` tag, the `// pages:` and `// pageFiles:` lines — plus its Suspense note: a
    doubled form is an app FAIL, never a `.first()`. A flow that sends an
    email (with `mailCatcherUrl` set) starts from section 4 of
    `${CLAUDE_PLUGIN_ROOT}/skills/init-harness/references/local-stack-profile.md`,

@@ -774,6 +774,11 @@ these are the step's own decisions:
        read again and the review runs.
     f. A project whose `git-conventions.md` names neither a quick change nor a
        chore run gets asked before the commit.
+    g. Page files (0.20.0), in a Vite + React project with recorded scenarios:
+       `init-harness` proposes globs from the router and leaves the layouts
+       out, then offers the `// pageFiles:` line for each scenario. After a yes
+       a change of one page's component replays that page's scenarios only; a
+       change of the layout replays all. A new recording has the line.
 32. Upgrade a 0.11.0 project from `feature/x`, where `PROGRESS.md` is in
     git, was changed in a commit on `feature/x`, and has unsaved edits:
     the upgrade asks to confirm one commit on main

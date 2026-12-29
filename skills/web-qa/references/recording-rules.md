@@ -80,6 +80,19 @@ The file's first line names the paths the flow actually opened, from
 The replay before push uses this list to decide whether a change touched
 the scenario. A scenario without it, or with an empty one, is always run.
 
+`tests.e2e.pageFiles` in `.claude/harness.json` isn't empty (an app that keeps
+its routes in code) → a second line names the file behind each of those paths,
+from the repository root:
+
+```ts
+// pageFiles: src/pages/SignUpPage.tsx, src/pages/DashboardPage.tsx
+```
+
+Take it from the router's code, never from the names alone. Only files that
+`pageFiles` matches count: a name that doesn't, or that is gone, makes the
+scenario always run. A page the setting misses → tell the user which pattern
+to add. A later change that moves or renames a page file updates this line.
+
 ## Suspense: a doubled form is an app defect
 
 If strict mode finds two identical form elements while recording, the flow

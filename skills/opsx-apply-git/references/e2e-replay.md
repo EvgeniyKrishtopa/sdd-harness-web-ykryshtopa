@@ -49,8 +49,9 @@ the script below.
   `scopeReason` and `trigger`, the changed file that decided it
   (`<file> -> <the file it reaches>` when that is an import away). When a
   guess would be needed, the script runs everything:
-  - `no route structure` — not Next.js (a Vite app keeps its routes in
-    code, even with a `src/pages/` or `app/` folder), or no `app/`/`pages/`;
+  - `no route structure` — not Next.js and no `tests.e2e.pageFiles` in
+    `.claude/harness.json` (a Vite app keeps its routes in code, even with a
+    `src/pages/` or `app/` folder), or Next.js with no `app/`/`pages/`;
   - `shared file changed` — a file every page depends on (root layout,
     middleware, `next.config.*`, a global stylesheet, `package.json`, a
     lockfile), or a file one of them imports;
@@ -58,13 +59,26 @@ the script below.
     file one imports: pages call it by URL, which no import shows;
   - `unmapped file changed` — a changed file that reaches no page
     (`tailwind.config.*`, a `public/` asset, a file nothing imports);
-  - `import map failed` — no `typescript` package, or TypeScript 7, which
-    dropped the JS API the script uses. The safe direction, not an error.
+  - `import map failed` — no `typescript` package, or version 7.0, which has
+    no API to read code with (6 and 7.1 do). The safe direction, not an error;
+  - with `pageFiles` also `no app entry found` (no `index.html` with a script,
+    no `react-router.config.*`), `unreadable file imported` (`.vue`, `.svelte`,
+    `.astro`, `.mdx`) and `unresolved import`: the app loads something the
+    script can't follow. Mostly an alias written in `vite.config` alone: tell
+    the human once that `paths` in `tsconfig.json` fixes it.
+
+  **With `pageFiles`** the script goes from a changed file up to the first page
+  file and picks the scenarios whose `// pageFiles:` line names it. What gets
+  past the pages, to the router or the layout, is on every page: `shared file
+  changed`. `pagesWithoutScenario` in its answer goes into the report: changed
+  pages no scenario opens. Something a page file exports besides the page isn't
+  followed.
 
   A change that leaves the app alone (tests, documents, CI) is `affected`
   whatever the framework. Docs, `*.d.ts`, tests and files only tests import, and `.claude/`,
   `.husky/`, `.github/`, `openspec/` decide nothing. A scenario without a
-  `// pages:` list, or with an empty one, is always in `files`; so is one
+  `// pages:` list (with `pageFiles`: a `// pageFiles:` list of files that are
+  still pages), or with an empty one, is always in `files`; so is one
   that imports a changed file, such as a shared helper.
 
 On early runs this change has no scenarios of its own yet (`web-qa` records
