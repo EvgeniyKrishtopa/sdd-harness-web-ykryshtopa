@@ -56,7 +56,8 @@ or key never blocks the gate.
   absence, the acceptance criteria, `testRunner`, `coverageThreshold`,
   `framework` and `disabledRules`. Gate 5 doesn't apply only when the range
   changes documents or configuration alone.
-- **`deep-reviewer`**, only as `## Risk` says, with `model` from `models.deep`,
+- **`deep-reviewer`**, only as `## Risk` says, or always when the caller hands
+  over `depth=max` (a quick change; its reasons are then the signal), with `model` from `models.deep`,
   the range, `disabledRules`, and the signal with its files: that is the only
   clue it has about why it was called.
 

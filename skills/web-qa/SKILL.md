@@ -22,7 +22,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/opsx-apply-git/scripts/harness.mjs" task-base
 
 Never compare with the parent branch: earlier runs are already merged into it,
 so a page the first run added would not be in the diff of the last one. A
-chore run, or the user calling this on its own → the branch against main.
+quick change, or the user calling this on its own → the branch against main.
 
 | The range touches | Pass |
 | --- | --- |

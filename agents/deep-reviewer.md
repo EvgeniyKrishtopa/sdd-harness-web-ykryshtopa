@@ -15,7 +15,8 @@ approval.
 
 You run rarely and only on diffs whose paths or content carry a risk signal
 (auth, permissions, payments, migrations, config, secrets, uploads, CI/CD
-configuration) — the
+configuration), or on a quick change that moves the architecture (a new module
+or package) and has no approved design to compare with — the
 `code-review` skill decides that before spawning you, at zero model cost. So
 spend the budget: read the surrounding files, not only the diff hunks.
 

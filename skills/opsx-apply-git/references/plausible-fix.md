@@ -4,7 +4,7 @@ One rule everywhere: a human is in the run → ask about each PLAUSIBLE finding;
 an isolated batch (Case A) → write them into the PR's Review trail and the
 report, and go on.
 
-Read this on a **Case B** or chore run whose review came back with at least
+Read this on a **Case B** run or a quick change whose review came back with at least
 one PLAUSIBLE finding (from `code-reviewer`, either section, or
 `deep-reviewer`) and no CONFIRMED one left open.
 

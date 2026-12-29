@@ -27,7 +27,7 @@ section exists to catch.
   task line for a `blocked` marker. Leave the branch as it is, don't push,
   report each attempt's hypothesis, clock out (`SKILL.md` §4 step 7) and stop.
 
-**PLAUSIBLE** → Case B (and a chore run): ask about each one,
+**PLAUSIBLE** → Case B (and a quick change): ask about each one,
 `plausible-fix.md`. Case A: nobody is there to ask, so they go into the PR's
 Review trail and the report, and the run goes on.
 

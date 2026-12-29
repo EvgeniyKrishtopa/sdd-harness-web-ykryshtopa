@@ -35,7 +35,7 @@ and nothing outside it does:
 - the run's check log (`.claude/harness-log/`);
 - a scaffold (`opsx-scaffold`), after its file map is approved;
 - the spec PR below;
-- the end of a chore run;
+- a quick change (`quick-change`): its commit, its fixes, its description PR;
 - the archive move of a finished change, in the next change's spec PR.
 
 ## Spec and code in separate PRs
@@ -50,9 +50,10 @@ reworked code its own.
 ## Small tasks outside OpenSpec
 
 A small task with no OpenSpec change (a dependency bump, a config tweak, a
-one-file fix) goes on its own `chore/<slug>` branch off the main branch,
-through the same checks, log and PR shape as a normal run (ask
-`opsx-apply-git` for a chore run).
+one-file fix) goes through the `quick-change` skill: its own `chore/<slug>`
+branch off the main branch, checks as deep as the change needs, the same log
+and PR shape as a normal run. It changes a requirement → the edit to
+`openspec/specs/` is a second PR, `chore/<slug>-description`.
 
 ## AI commit discipline
 

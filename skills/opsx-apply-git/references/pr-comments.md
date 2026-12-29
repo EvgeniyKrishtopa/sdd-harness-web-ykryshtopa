@@ -48,7 +48,9 @@ changed list.
 2. Code changed → the project's typecheck, lint and tests, then `SKILL.md` §4
    steps 1-4 again on the new commits only: before the first fix run
    `harness.mjs mark --name pr-comments`, and `marked --name pr-comments`
-   prints their range. A new CONFIRMED finding is handled as in any run.
+   prints their range. On a quick change's PR (`chore/<slug>`, no spec) it is
+   the "Checks" step of the `quick-change` skill on that range instead. A new
+   CONFIRMED finding is handled as in any run.
 3. Push. Then draft one reply per comment (what was done and in which commit,
    or why not) and show them. Post them only on the user's yes: a reply goes
    out under their name.

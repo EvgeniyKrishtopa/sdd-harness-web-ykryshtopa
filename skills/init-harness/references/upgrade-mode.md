@@ -279,6 +279,11 @@ actually missing. Concretely:
   agent commits without being asked" as one diff and replace them on the
   user's yes. The same for `.claude/docs/review-gates.md`
   when it says "PLAUSIBLE-only or clean reviews never pause anything".
+- **Small tasks** (0.19.0): `.claude/docs/git-conventions.md` says "chore run"
+  → show the template's "Where an agent commits without being asked" and "Small
+  tasks outside OpenSpec" as one diff and replace them on the user's yes.
+  `.claude/docs/review-gates.md` has no "Quick changes" section → add the
+  template's.
 - **Walk the inventory above** and apply each row's merge rule: create what
   is absent, append what is missing from what exists, and never overwrite a
   file the user may have edited without showing them the diff first. This is
